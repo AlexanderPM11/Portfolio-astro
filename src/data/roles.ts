@@ -6,6 +6,7 @@ export const DEFAULT_ROLE: RoleId = 'backend';
 export const roles = {
   backend: {
     label: 'Backend',
+    short: 'Backend',
     badge: 'Backend · APIs · Datos',
     title: 'Construyo APIs y servicios',
     highlight: 'que sostienen el negocio.',
@@ -41,6 +42,7 @@ export const roles = {
   },
   frontend: {
     label: 'Frontend y móvil',
+    short: 'Frontend',
     badge: 'React · Flutter · TypeScript',
     title: 'Hago interfaces web y móviles',
     highlight: 'fáciles de usar.',
@@ -76,6 +78,7 @@ export const roles = {
   },
   automatizacion: {
     label: 'Automatización',
+    short: 'Automatización',
     badge: 'Software · Automatización · Datos',
     title: 'Convierto procesos manuales en',
     highlight: 'sistemas útiles.',

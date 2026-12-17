@@ -18,14 +18,15 @@ const content = roles[role];---
         <span class="relative flex h-2 w-2"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-orange-400 opacity-70"></span><span class="relative inline-flex h-2 w-2 rounded-full bg-orange-400"></span></span>
         {content.badge}
       </div>
-      <nav aria-label="Perfil" class="mb-7 flex w-fit flex-wrap gap-2 rounded-xl border border-white/10 bg-white/5 p-2 backdrop-blur-sm">
+      <nav aria-label="Perfil" class="mb-7 grid w-full grid-cols-3 gap-1 rounded-2xl border border-white/10 bg-white/5 p-1 backdrop-blur-sm sm:inline-grid sm:w-auto sm:auto-cols-fr">
         {(Object.keys(roles) as RoleId[]).map((id) => (
           <a
             href={rolePath(id)}
             aria-current={id === role ? "page" : undefined}
-            class:list={["rounded-md px-4 py-1.5 text-sm font-semibold transition-all duration-300", id === role ? "bg-orange-500 text-white shadow-lg shadow-orange-500/20" : "text-white/70 hover:bg-white/10"]}
+            class:list={["flex min-h-11 items-center justify-center whitespace-nowrap rounded-xl px-1 text-[11px] font-semibold transition-all duration-300 min-[380px]:text-xs sm:px-6 sm:text-sm", id === role ? "bg-orange-500 text-white shadow-lg shadow-orange-500/25" : "text-white/70 hover:bg-white/10 hover:text-white"]}
           >
-            {roles[id].label}
+            <span class="sm:hidden">{roles[id].short}</span>
+            <span class="hidden sm:inline">{roles[id].label}</span>
           </a>
         ))}
       </nav>
