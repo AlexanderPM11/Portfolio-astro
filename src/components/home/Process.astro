@@ -2,17 +2,17 @@
 import { FileText, ScanLine, SlidersHorizontal, ShieldCheck } from "lucide-astro";
 import SectionHeading from "../common/SectionHeading.astro";
 
-const steps = [
-  { icon: FileText, title: "Recibir", text: "Documento, formulario o información proveniente de un sistema." },
-  { icon: ScanLine, title: "Extraer", text: "OCR, APIs o IA para identificar el contenido relevante." },
-  { icon: SlidersHorizontal, title: "Validar", text: "Limpieza, normalización y revisión de datos con errores." },
-  { icon: ShieldCheck, title: "Proteger", text: "Almacenamiento organizado y manejo responsable de información sensible." },
-];
+import { roles, DEFAULT_ROLE, type RoleId } from "../../data/roles";
+
+const { role = DEFAULT_ROLE } = Astro.props as { role?: RoleId };
+const content = roles[role];
+const icons = [FileText, ScanLine, SlidersHorizontal, ShieldCheck];
+const steps = content.flow.steps.map(([title, text], i) => ({ icon: icons[i], title, text }));
 ---
 
 <section id="process" class="bg-[#080b12] px-6 py-24 text-white lg:px-10">
   <div class="mx-auto max-w-7xl">
-    <SectionHeading label="El flujo" title="Del documento a la" highlight="información útil" description="Me interesa construir procesos que no solo extraigan datos, sino que también permitan revisarlos, entenderlos y protegerlos." />
+    <SectionHeading label="El flujo" title={content.flow.title} highlight={content.flow.highlight} description={content.flow.description} />
     <div class="relative grid gap-8 md:grid-cols-4 md:gap-4">
       <div class="absolute left-[12%] right-[12%] top-7 hidden h-px bg-gradient-to-r from-orange-400/60 via-orange-400/20 to-transparent md:block"></div>
       {steps.map(({ icon: Icon, title, text }, index) => (

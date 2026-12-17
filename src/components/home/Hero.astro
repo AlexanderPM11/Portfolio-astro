@@ -3,7 +3,10 @@ import meImg from "../../assets/img/profile.png";
 import Button from "../common/Button.astro";
 import SocialMedia from "../SocialMedia.astro";
 import { ArrowDown, ArrowRight, ScanLine } from "lucide-astro";
----
+import { roles, rolePath, DEFAULT_ROLE, type RoleId } from "../../data/roles";
+
+const { role = DEFAULT_ROLE } = Astro.props as { role?: RoleId };
+const content = roles[role];---
 
 <section id="hero" class="relative isolate min-h-screen overflow-hidden bg-[#080b12] px-6 pb-16 pt-32 text-white lg:px-10">
   <div class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_76%_22%,rgba(249,115,22,0.16),transparent_32%),radial-gradient(circle_at_14%_80%,rgba(34,211,238,0.08),transparent_28%)]"></div>
@@ -13,18 +16,29 @@ import { ArrowDown, ArrowRight, ScanLine } from "lucide-astro";
     <div class="max-w-3xl">
       <div class="mb-7 inline-flex items-center gap-3 rounded-full border border-orange-400/25 bg-orange-400/10 px-4 py-2 text-[11px] font-bold uppercase tracking-[0.22em] text-orange-300">
         <span class="relative flex h-2 w-2"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-orange-400 opacity-70"></span><span class="relative inline-flex h-2 w-2 rounded-full bg-orange-400"></span></span>
-        Software · Automatización · Datos
+        {content.badge}
       </div>
+      <nav aria-label="Perfil" class="mb-7 flex w-fit flex-wrap gap-2 rounded-xl border border-white/10 bg-white/5 p-2 backdrop-blur-sm">
+        {(Object.keys(roles) as RoleId[]).map((id) => (
+          <a
+            href={rolePath(id)}
+            aria-current={id === role ? "page" : undefined}
+            class:list={["rounded-md px-4 py-1.5 text-sm font-semibold transition-all duration-300", id === role ? "bg-orange-500 text-white shadow-lg shadow-orange-500/20" : "text-white/70 hover:bg-white/10"]}
+          >
+            {roles[id].label}
+          </a>
+        ))}
+      </nav>
       <p class="mb-4 text-sm font-semibold uppercase tracking-[0.28em] text-slate-400">Alexander Polanco / Santo Domingo, RD</p>
-      <h1 class="max-w-4xl text-5xl font-black leading-[0.98] tracking-[-0.05em] text-white sm:text-6xl lg:text-8xl">
-        Convierto procesos manuales en <span class="text-orange-400">sistemas útiles.</span>
+      <h1 class="max-w-4xl text-5xl font-black leading-[0.98] tracking-[-0.05em] text-white sm:text-6xl lg:text-7xl">
+        {content.title} <span class="text-orange-400">{content.highlight}</span>
       </h1>
       <p class="mt-8 max-w-2xl text-lg leading-8 text-slate-300 sm:text-xl">
-        Desarrollador de software con más de cuatro años creando APIs, automatizaciones e integraciones para procesar información con más claridad, velocidad y control.
+        {content.intro}
       </p>
-      <div class="mt-9 flex flex-col gap-4 sm:flex-row">
+      <div class="mt-6 flex flex-col gap-4 sm:flex-row">
         <Button href="#focus" variant="primary" class="bg-orange-500 text-white shadow-[0_18px_50px_-18px_rgba(249,115,22,0.8)] hover:bg-orange-400" icon={ArrowRight} iconPosition="right" iconSize="w-4 h-4">Ver cómo puedo aportar</Button>
-        <Button href="/CV_Alexander_Polanco_Analista_de_Desarrollo_y_Automatizacion.pdf" variant="primary" class="border border-white/15 bg-white/5 text-white hover:border-orange-400/50 hover:bg-white/10" icon={ArrowDown} iconPosition="left" iconSize="w-4 h-4">Descargar CV</Button>
+        <Button href={content.cv} variant="primary" class="border border-white/15 bg-white/5 text-white hover:border-orange-400/50 hover:bg-white/10" icon={ArrowDown} iconPosition="left" iconSize="w-4 h-4">Descargar CV</Button>
       </div>
       <div class="mt-8 flex items-center gap-5"><SocialMedia /><span class="h-px w-16 bg-white/15"></span><span class="text-xs text-slate-500">Disponible para colaborar</span></div>
     </div>
@@ -36,22 +50,21 @@ import { ArrowDown, ArrowRight, ScanLine } from "lucide-astro";
           <img src={meImg.src} alt="Alexander Polanco" class="h-full w-full object-cover object-top grayscale-[15%] transition duration-700 hover:scale-105" />
           <div class="absolute inset-0 bg-gradient-to-t from-[#080b12] via-transparent to-transparent"></div>
           <div class="absolute bottom-5 left-5 right-5 rounded-2xl border border-white/10 bg-black/35 p-4 backdrop-blur-md">
-            <div class="flex items-center gap-3"><ScanLine class="h-5 w-5 text-orange-400" /><div><p class="text-xs font-bold uppercase tracking-[0.18em] text-orange-300">Focus actual</p><p class="mt-1 text-sm text-white">Digitalización + automatización</p></div></div>
+            <div class="flex items-center gap-3"><ScanLine class="h-5 w-5 text-orange-400" /><div><p class="text-xs font-bold uppercase tracking-[0.18em] text-orange-300">Focus actual</p><p class="mt-1 text-sm text-white">{content.now}</p></div></div>
           </div>
         </div>
         <div class="grid grid-cols-3 gap-2 px-2 pb-1 pt-4 text-center">
-          <div><p class="text-xl font-black text-white">+4</p><p class="text-[10px] uppercase tracking-wider text-slate-500">Años</p></div>
-          <div><p class="text-xl font-black text-white">API</p><p class="text-[10px] uppercase tracking-wider text-slate-500">Backend</p></div>
-          <div><p class="text-xl font-black text-white">IA</p><p class="text-[10px] uppercase tracking-wider text-slate-500">Flujos</p></div>
+          {content.stats.slice(0, 3).map(([value, label]) => (
+            <div><p class="text-xl font-black text-white">{value}</p><p class="text-[10px] uppercase tracking-wider text-slate-500">{label}</p></div>
+          ))}
         </div>
       </div>
     </div>
   </div>
 
   <div class="mx-auto mt-20 grid max-w-7xl grid-cols-2 gap-3 border-y border-white/10 py-5 sm:grid-cols-4">
-    <div class="border-r border-white/10 px-3"><p class="text-xl font-black text-white">+4 años</p><p class="mt-1 text-xs uppercase tracking-widest text-slate-500">Experiencia</p></div>
-    <div class="border-r border-white/10 px-3 sm:pl-6"><p class="text-xl font-black text-white">n8n + IA</p><p class="mt-1 text-xs uppercase tracking-widest text-slate-500">Automatización</p></div>
-    <div class="border-r border-white/10 px-3 sm:pl-6"><p class="text-xl font-black text-white">SQL</p><p class="mt-1 text-xs uppercase tracking-widest text-slate-500">Datos</p></div>
-    <div class="px-3 sm:pl-6"><p class="text-xl font-black text-white">Docker</p><p class="mt-1 text-xs uppercase tracking-widest text-slate-500">Infraestructura</p></div>
+    {content.stats.map(([value, label], index) => (
+      <div class:list={["px-3", { "border-r border-white/10": index < 3, "sm:pl-6": index > 0 }]}><p class="text-xl font-black text-white">{value}</p><p class="mt-1 text-xs uppercase tracking-widest text-slate-500">{label}</p></div>
+    ))}
   </div>
 </section>

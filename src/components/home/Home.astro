@@ -7,13 +7,16 @@ import Skills from "../Skills.astro";
 import About from "../About.astro";
 import CTA from "../CTA.astro";
 import Contact from "../Contact.astro";
+import { DEFAULT_ROLE, type RoleId } from "../../data/roles";
+
+const { role = DEFAULT_ROLE } = Astro.props as { role?: RoleId };
 ---
 
-<Hero />
-<Focus />
-<Process />
+<Hero role={role} />
+<Focus role={role} />
+<Process role={role} />
 <Projects />
-<Skills />
-<About />
+<Skills role={role} />
+<About role={role} />
 <CTA />
 <Contact />

@@ -27,3 +27,4 @@ Each phase branch must be fast-forwarded to the base branch before work starts o
 - L1: "Anallizame mi portafolio". Then: "Yo quiero primero darle quizás un mejor estilo a mi portafolio, hacerle una refactorización. Sobre todo para que el contenido no parezca que es generado tanto con inteligencia artificial. [...] quiero como que mi CV se pueda adaptar [...] que el usuario pueda seleccionar lo que quiere ver"
 - L2 (2026-12-16): "Dale adelante. Cre las ramas repctivas para trabajr en eso". Proposal accepted (automation as main profile).
 - L3 (2026-12-17): "Integra todo para ver los disenos en local y demas". Built from CV facts; real cases (T3) still pending.
+- L4 (2026-12-17): "no vamos a cambiar el diseño [...] una dirección para el backend, el frontend y la automatización. Por defecto debe cargar lo del backend o el frontend". Supersedes S4 (redesign dropped) and the automation default: backend loads at /.

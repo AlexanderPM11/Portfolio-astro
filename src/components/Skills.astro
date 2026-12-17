@@ -3,16 +3,23 @@
 import * as LucideIcons from "lucide-astro";
 import SectionHeading from "./common/SectionHeading.astro";
 import { GetWpSkills } from "../services/wpSkills";
+import { roles, DEFAULT_ROLE, type RoleId } from "../data/roles";
+
+const { role = DEFAULT_ROLE } = Astro.props as { role?: RoleId };
+const content = roles[role];
 
 const skills = await GetWpSkills();
 
-let activeCategory = "Languages";
+const activeCategory = content.skillsTab;
+// Values are the WordPress skill categories; labels are what the visitor reads.
 const skillFilters = [
-  "Backend y datos",
-  "Frontend y apps",
-  "IA y automatización",
-  "Infraestructura",
-  "Conceptos",
+  ["Languages", "Lenguajes"],
+  ["Frameworks/Libraries", "Frameworks"],
+  ["Agentic AI", "IA y agentes"],
+  ["Automation", "Automatización"],
+  ["ML/Data", "Datos"],
+  ["Cloud/DevOps", "Infraestructura"],
+  ["Concepts", "Conceptos"],
 ];
 ---
 
@@ -31,13 +38,13 @@ const skillFilters = [
       class="flex flex-wrap justify-center gap-2 mt-10 mb-8 bg-white/5 p-2 rounded-xl backdrop-blur-sm border border-white/10 w-fit mx-auto"
     >
       {
-        skillFilters.map((filter) => (
+        skillFilters.map(([filter, label]) => (
           <button
             type="button"
             class={`cursor-pointer px-4 py-1.5 rounded-md text-sm font-semibold transition-all duration-300 ${filter === activeCategory ? "bg-orange-500 text-white shadow-lg shadow-orange-500/20" : "text-white/70 hover:bg-white/10"}`}
             data-category={filter}
           >
-            {filter}
+            {label}
           </button>
         ))
       }

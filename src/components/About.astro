@@ -3,6 +3,10 @@ import { Download, Mail, Award, Code, Target } from "lucide-astro";
 import imgAbout01 from "../assets/img/about04-CJBXsyAU.jpg";
 import imgAbout02 from "../assets/img/about02-BIKhex6S.jpg";
 import SectionHeading from "./common/SectionHeading.astro";
+import { roles, DEFAULT_ROLE, type RoleId } from "../data/roles";
+
+const { role = DEFAULT_ROLE } = Astro.props as { role?: RoleId };
+const content = roles[role];
 ---
 
 <!-- Sección About Mejorada -->
@@ -67,7 +71,7 @@ import SectionHeading from "./common/SectionHeading.astro";
         >
           <div class="flex items-center gap-2">
             <Code class="w-5 h-5" />
-            <span class="font-bold">+5 Años</span>
+            <span class="font-bold">+4 Años</span>
           </div>
           <div class="text-xs opacity-90">Experiencia</div>
         </div>
@@ -82,7 +86,7 @@ import SectionHeading from "./common/SectionHeading.astro";
               Alexander Polanco
             </h3>
             <p class="text-orange-400 font-medium text-lg">
-              Desarrollador de software y automatización
+              Desarrollador de software · {content.label}
             </p>
           </div>
 
@@ -107,7 +111,7 @@ import SectionHeading from "./common/SectionHeading.astro";
               <span class="w-2 h-2 bg-orange-500 rounded-full mt-3 shrink-0"
               ></span>
               <span
-                >Estoy especialmente interesado en la digitalización documental, el OCR, la validación de datos y el manejo responsable de información sensible.</span
+                >{content.about}</span
               >
             </p>
           </div>
@@ -151,7 +155,7 @@ import SectionHeading from "./common/SectionHeading.astro";
           </a>
 
           <a
-            href="/CV_Alexander_Polanco_Analista_de_Desarrollo_y_Automatizacion.pdf"
+            href={content.cv}
             target="_blank"
             class="group border-2 border-white/20 hover:border-orange-500/50 text-white px-8 py-4 rounded-xl font-semibold transition-all duration-300 hover:bg-white/5 inline-flex items-center justify-center gap-3"
           >

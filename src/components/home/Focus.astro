@@ -2,11 +2,12 @@
 import { FileScan, Workflow, DatabaseZap } from "lucide-astro";
 import SectionHeading from "../common/SectionHeading.astro";
 
-const focusAreas = [
-  { icon: FileScan, number: "01", title: "Digitalización documental", text: "Procesamiento de documentos, extracción de texto, validación de información y organización de expedientes digitales." },
-  { icon: Workflow, number: "02", title: "Automatización de procesos", text: "Flujos para recibir, transformar, validar, almacenar y distribuir información con menos trabajo manual." },
-  { icon: DatabaseZap, number: "03", title: "Sistemas conectados", text: "APIs, bases de datos e integraciones que convierten datos dispersos en procesos claros y trazables." },
-];
+import { roles, DEFAULT_ROLE, type RoleId } from "../../data/roles";
+
+const { role = DEFAULT_ROLE } = Astro.props as { role?: RoleId };
+const content = roles[role];
+const icons = [FileScan, Workflow, DatabaseZap];
+const focusAreas = content.focus.map(([title, text], i) => ({ icon: icons[i], number: `0${i + 1}`, title, text }));
 ---
 
 <section id="focus" class="relative overflow-hidden bg-[#0d111b] px-6 py-24 text-white lg:px-10">
