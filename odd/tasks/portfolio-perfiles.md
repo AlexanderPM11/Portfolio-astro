@@ -16,8 +16,8 @@ Engram mirror: pending (memory tools unavailable in this session).
 - T1 (S1) `fix/seguridad`, inline: XSS and chat API. Done, commit 52c77d6; RED then GREEN `node --test` (4 pass), build ok, independent verifier passed. Risk: item 2.
 - T2 (S1) `fix/seguridad`: `.env` untracking. Blocked: the Docker build reads `.env` from git; needs GitHub Secrets set by the owner first.
 - T3 (S2) `feat/contenido-casos`: pending, needs real cases from the owner.
-- T4 (S3) `feat/rutas-perfiles`: pending.
-- T5 (S4) `feat/rediseno`: pending.
+- T4 (S3) `feat/rediseno`, inline: routes and data in `src/data/profile.ts`, built. Owner review pending.
+- T5 (S4) `feat/rediseno`, inline: new design on `/`, old home kept at `/anterior`. Owner review pending.
 - T6 (S5) `feat/cv-pdf`: pending.
 
 Each phase branch must be fast-forwarded to the base branch before work starts on it.
@@ -26,3 +26,4 @@ Each phase branch must be fast-forwarded to the base branch before work starts o
 
 - L1: "Anallizame mi portafolio". Then: "Yo quiero primero darle quizás un mejor estilo a mi portafolio, hacerle una refactorización. Sobre todo para que el contenido no parezca que es generado tanto con inteligencia artificial. [...] quiero como que mi CV se pueda adaptar [...] que el usuario pueda seleccionar lo que quiere ver"
 - L2 (2026-12-16): "Dale adelante. Cre las ramas repctivas para trabajr en eso". Proposal accepted (automation as main profile).
+- L3 (2026-12-17): "Integra todo para ver los disenos en local y demas". Built from CV facts; real cases (T3) still pending.

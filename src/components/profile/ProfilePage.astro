@@ -1,0 +1,244 @@
+---
+import '../../styles/global.css';
+import { education, job, person, profiles, type ProfileId } from '../../data/profile';
+import { GetProjects } from '../../services/blog/ProjectService';
+import type { ProjectPost } from '../../interface/Project/ProjectInterface';
+
+interface Props {
+  active?: ProfileId;
+}
+
+const { active } = Astro.props;
+const profile = profiles[active ?? 'automatizacion'];
+
+let projects: ProjectPost[] = [];
+try {
+  projects = await GetProjects();
+} catch (error) {
+  console.error('No se pudieron cargar los proyectos:', error);
+}
+const matching = projects.filter((p) =>
+  profile.projectMatch.test(`${p.title.rendered} ${p.categories.join(' ')} ${p.techStack.join(' ')}`),
+);
+const shown = (matching.length ? matching : projects).slice(0, 6);
+
+const title = active
+  ? `${person.name} | ${profile.label}`
+  : `${person.name} | ${person.role}`;
+---
+
+<!doctype html>
+<html lang="es" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <link rel="icon" type="image/png" href="/favicon_black.png" />
+    <title>{title}</title>
+    <meta name="description" content={profile.intro} />
+  </head>
+  <body class="bg-[#f6f4ef] text-stone-900 antialiased">
+    <header class="border-b border-stone-300">
+      <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-6 py-5">
+        <a href="/" class="font-serif text-lg">{person.name}</a>
+        <nav class="flex gap-6 text-sm text-stone-600">
+          <a href="#proyectos" class="hover:text-orange-700">Proyectos</a>
+          <a href="/blog" class="hover:text-orange-700">Blog</a>
+          <a href="/chat" class="hover:text-orange-700">Chat</a>
+          <a href="#contacto" class="hover:text-orange-700">Contacto</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="mx-auto max-w-5xl px-6">
+      <section class="py-16 md:py-24">
+        <p class="mb-6 font-mono text-sm text-stone-500">{person.role} · {person.location}</p>
+        <h1 class="max-w-3xl font-serif text-4xl leading-tight md:text-6xl">{profile.headline}</h1>
+        <p class="mt-6 max-w-2xl text-lg leading-relaxed text-stone-600">{profile.intro}</p>
+
+        <div class="mt-10">
+          <p class="mb-3 text-sm text-stone-500">¿Qué quieres ver?</p>
+          <nav aria-label="Perfil" class="flex flex-wrap gap-2">
+            {
+              Object.entries(profiles).map(([id, item]) => {
+                const current = id === (active ?? 'automatizacion');
+                return (
+                  <a
+                    href={item.path}
+                    aria-current={current ? 'page' : undefined}
+                    class:list={[
+                      'border px-4 py-2 text-sm transition-colors',
+                      current
+                        ? 'border-stone-900 bg-stone-900 text-stone-50'
+                        : 'border-stone-400 hover:border-stone-900',
+                    ]}
+                  >
+                    {item.label}
+                  </a>
+                );
+              })
+            }
+            {
+              profile.cv && (
+                <a href={profile.cv} download class="px-4 py-2 text-sm text-orange-700 underline">
+                  Descargar CV (PDF)
+                </a>
+              )
+            }
+          </nav>
+        </div>
+      </section>
+
+      <section class="border-t border-stone-300 py-14">
+        <h2 class="mb-10 font-serif text-3xl">Cómo trabajo</h2>
+        <div class="space-y-12">
+          {
+            profile.cases.map((item) => (
+              <article class="grid gap-6 md:grid-cols-2">
+                <div>
+                  <h3 class="text-xl font-semibold">{item.title}</h3>
+                  {item.note && <p class="mt-1 font-mono text-xs text-orange-700">{item.note}</p>}
+                  <p class="mt-3 leading-relaxed text-stone-600">{item.text}</p>
+                </div>
+                <ol class="flex flex-wrap content-start items-center gap-2 font-mono text-sm">
+                  {item.steps.map((step, index) => (
+                    <li class="flex items-center gap-2">
+                      <span class="border border-stone-400 bg-white px-3 py-2">{step}</span>
+                      {index < item.steps.length - 1 && <span aria-hidden="true">→</span>}
+                    </li>
+                  ))}
+                </ol>
+              </article>
+            ))
+          }
+        </div>
+      </section>
+
+      <section class="border-t border-stone-300 py-14">
+        <h2 class="mb-8 font-serif text-3xl">Herramientas</h2>
+        <dl class="divide-y divide-stone-300">
+          {
+            profile.stack.map((row) => (
+              <div class="grid gap-1 py-4 md:grid-cols-4">
+                <dt class="font-mono text-sm text-stone-500">{row.group}</dt>
+                <dd class="md:col-span-3">{row.items}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </section>
+
+      <section class="grid gap-12 border-t border-stone-300 py-14 md:grid-cols-2">
+        <div>
+          <h2 class="mb-6 font-serif text-3xl">Experiencia</h2>
+          <h3 class="font-semibold">{job.company}</h3>
+          <p class="font-mono text-sm text-stone-500">{job.period} · {job.mode}</p>
+          <ul class="mt-4 list-disc space-y-2 pl-5 text-stone-600">
+            {profile.work.map((line) => <li>{line}</li>)}
+          </ul>
+        </div>
+        <div>
+          <h2 class="mb-6 font-serif text-3xl">Formación</h2>
+          {
+            education.map((item) => (
+              <div class="mb-5">
+                <h3 class="font-semibold">{item.title}</h3>
+                <p class="text-stone-600">{item.place}</p>
+              </div>
+            ))
+          }
+        </div>
+      </section>
+
+      <section id="proyectos" class="border-t border-stone-300 py-14">
+        <h2 class="mb-8 font-serif text-3xl">Proyectos</h2>
+        {
+          shown.length === 0 ? (
+            <p class="text-stone-600">No se pudieron cargar los proyectos en este momento.</p>
+          ) : (
+            <ul class="grid gap-8 sm:grid-cols-2">
+              {shown.map((project) => (
+                <li>
+                  <a href={`/${project.id}`} class="group block">
+                    <img
+                      src={project.image}
+                      alt=""
+                     
+                      class="aspect-video w-full border border-stone-300 object-cover"
+                    />
+                    <h3 class="mt-3 text-lg font-semibold group-hover:text-orange-700">
+                      <Fragment set:text={project.title.rendered} />
+                    </h3>
+                    <p class="font-mono text-xs text-stone-500">{project.categories.map((c) => c.replace(/^\(P\)\s*-\s*/, '')).join(' · ')}</p>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </section>
+
+      <section id="contacto" class="grid gap-10 border-t border-stone-300 py-14 md:grid-cols-2">
+        <div>
+          <h2 class="mb-4 font-serif text-3xl">Hablemos</h2>
+          <p class="text-stone-600">Escríbeme por aquí o directamente a mi correo.</p>
+          <p class="mt-4">
+            <a href={`mailto:${person.email}`} class="text-orange-700 underline">{person.email}</a>
+          </p>
+          <p class="mt-2">
+            <a href={person.github} class="text-orange-700 underline">GitHub</a>
+          </p>
+        </div>
+        <form id="profile-contact" class="space-y-4">
+          <label class="block text-sm">
+            Nombre
+            <input name="name" required class="mt-1 w-full border border-stone-400 bg-white p-3" />
+          </label>
+          <label class="block text-sm">
+            Correo
+            <input name="email" type="email" required class="mt-1 w-full border border-stone-400 bg-white p-3" />
+          </label>
+          <label class="block text-sm">
+            Mensaje
+            <textarea name="message" rows="4" required class="mt-1 w-full border border-stone-400 bg-white p-3"></textarea>
+          </label>
+          <button class="bg-stone-900 px-6 py-3 text-sm text-stone-50 hover:bg-orange-700">Enviar</button>
+          <p role="status" class="min-h-5 text-sm"></p>
+        </form>
+      </section>
+    </main>
+
+    <footer class="border-t border-stone-300">
+      <div class="mx-auto flex max-w-5xl gap-6 px-6 py-8 text-sm text-stone-500">
+        <a href="/privacy-policy">Privacidad</a>
+        <a href="/terms-of-service">Términos</a>
+      </div>
+    </footer>
+  </body>
+</html>
+
+<script>
+  import { sendMessage } from '../../util/sendMessage';
+
+  const form = document.querySelector<HTMLFormElement>('#profile-contact');
+  form?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const status = form.querySelector('[role="status"]')!;
+    const button = form.querySelector('button')!;
+    button.disabled = true;
+    status.textContent = 'Enviando…';
+    try {
+      const data = Object.fromEntries(new FormData(form)) as {
+        name: string;
+        email: string;
+        message: string;
+      };
+      const result = await sendMessage(data);
+      status.textContent = result.message;
+      if (result.success) form.reset();
+    } catch {
+      status.textContent = 'No se pudo enviar. Escríbeme al correo.';
+    } finally {
+      button.disabled = false;
+    }
+  });
+</script>
