@@ -13,7 +13,7 @@ Engram mirror: pending (memory tools unavailable in this session).
 
 ## Tasks
 
-- T1 (S1) `fix/seguridad`, inline: XSS and chat API. In progress. Risk: item 2.
+- T1 (S1) `fix/seguridad`, inline: XSS and chat API. Done, commit 52c77d6; RED then GREEN `node --test` (4 pass), build ok, independent verifier passed. Risk: item 2.
 - T2 (S1) `fix/seguridad`: `.env` untracking. Blocked: the Docker build reads `.env` from git; needs GitHub Secrets set by the owner first.
 - T3 (S2) `feat/contenido-casos`: pending, needs real cases from the owner.
 - T4 (S3) `feat/rutas-perfiles`: pending.
