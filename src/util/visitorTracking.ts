@@ -1,4 +1,5 @@
-import { sendVisitorAlert, type VisitorData } from "./sendMessage";
+import { sendVisitorAlert } from "./sendMessage";
+import { isBot, lookupLocation, toVisitorData } from "./visitorLookup";
 
 export async function handleVisitorNotification() {
   const STORAGE_KEY = "visitor_notified_timestamp";
@@ -17,33 +18,32 @@ export async function handleVisitorNotification() {
     }
   }
 
+  // Los robots no cuentan como visitantes
+  if (isBot(navigator.userAgent)) return;
+
   try {
-    // Obtener datos de ubicación (usando ipapi.co)
-    const response = await fetch("https://ipapi.co/json/");
-    const data = await response.json();
+    // Si la ubicación falla (bloqueador, límite del servicio), se avisa igualmente.
+    const location = await lookupLocation();
 
-    const visitorData: VisitorData = {
-      ip: data.ip,
-      city: data.city,
-      region: data.region,
-      country: data.country_name,
-      time: new Date().toLocaleString(),
-      userAgent: navigator.userAgent,
-      language: navigator.language,
-      page: window.location.pathname,
-    };
+    const visitorData = toVisitorData(
+      {
+        time: new Date().toLocaleString(),
+        userAgent: navigator.userAgent,
+        language: navigator.language,
+        page: window.location.pathname,
+      },
+      location,
+    );
 
-    console.log("Intentando enviar alerta de visita...");
     const success = await sendVisitorAlert(visitorData);
 
     if (success) {
-      console.log("✅ Alerta de visitante enviada con éxito");
       // Guardar timestamp actual en localStorage
       localStorage.setItem(STORAGE_KEY, Date.now().toString());
     } else {
-        console.error("❌ Falló el envío del correo de alerta");
+      console.error("No se pudo enviar el correo de visita. Revisa EmailJS.");
     }
   } catch (error) {
-    console.error("❌ Error en el proceso de tracking de visitante:", error);
+    console.error("Error en el aviso de visita:", error);
   }
 }
