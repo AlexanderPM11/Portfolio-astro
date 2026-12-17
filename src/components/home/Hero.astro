@@ -2,11 +2,12 @@
 import meImg from "../../assets/img/profile.png";
 import Button from "../common/Button.astro";
 import SocialMedia from "../SocialMedia.astro";
-import { ArrowDown, ArrowRight, ScanLine } from "lucide-astro";
+import { ArrowDown, ArrowRight, ScanLine, Server, Smartphone, Workflow, MousePointerClick } from "lucide-astro";
 import { roles, rolePath, DEFAULT_ROLE, type RoleId } from "../../data/roles";
 
 const { role = DEFAULT_ROLE } = Astro.props as { role?: RoleId };
-const content = roles[role];---
+const content = roles[role];
+const roleIcons = { backend: Server, frontend: Smartphone, automatizacion: Workflow };---
 
 <section id="hero" class="relative isolate min-h-screen overflow-hidden bg-[#080b12] px-6 pb-16 pt-32 text-white lg:px-10">
   <div class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_76%_22%,rgba(249,115,22,0.16),transparent_32%),radial-gradient(circle_at_14%_80%,rgba(34,211,238,0.08),transparent_28%)]"></div>
@@ -18,18 +19,28 @@ const content = roles[role];---
         <span class="relative flex h-2 w-2"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-orange-400 opacity-70"></span><span class="relative inline-flex h-2 w-2 rounded-full bg-orange-400"></span></span>
         {content.badge}
       </div>
-      <nav aria-label="Perfil" class="mb-7 grid w-full grid-cols-3 gap-1 rounded-2xl border border-white/10 bg-white/5 p-1 backdrop-blur-sm sm:inline-grid sm:w-auto sm:auto-cols-fr">
-        {(Object.keys(roles) as RoleId[]).map((id) => (
-          <a
-            href={rolePath(id)}
-            aria-current={id === role ? "page" : undefined}
-            class:list={["flex min-h-11 items-center justify-center whitespace-nowrap rounded-xl px-1 text-[11px] font-semibold transition-all duration-300 min-[380px]:text-xs sm:px-6 sm:text-sm", id === role ? "bg-orange-500 text-white shadow-lg shadow-orange-500/25" : "text-white/70 hover:bg-white/10 hover:text-white"]}
-          >
-            <span class="sm:hidden">{roles[id].short}</span>
-            <span class="hidden sm:inline">{roles[id].label}</span>
-          </a>
-        ))}
-      </nav>
+      <div class="mb-7 sm:w-fit">
+        <p id="role-hint" class="mb-2 flex items-center gap-2 text-sm font-semibold text-white">
+          <MousePointerClick class="h-4 w-4 text-orange-400" />
+          Elige qué perfil quieres ver
+        </p>
+        <nav aria-labelledby="role-hint" class="grid grid-cols-3 gap-2 sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none">
+          {(Object.keys(roles) as RoleId[]).map((id) => {
+            const RoleIcon = roleIcons[id];
+            return (
+              <a
+                href={rolePath(id)}
+                aria-current={id === role ? "page" : undefined}
+                class:list={["flex min-h-16 flex-col items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-1 text-[11px] font-semibold transition-all duration-300 min-[380px]:text-xs sm:min-h-11 sm:flex-row sm:gap-2 sm:px-5 sm:text-sm", id === role ? "border-orange-500 bg-orange-500 text-white shadow-lg shadow-orange-500/25" : "border-white/25 bg-white/5 text-white/85 hover:-translate-y-0.5 hover:border-orange-400 hover:text-white"]}
+              >
+                <RoleIcon class="h-4 w-4 shrink-0" />
+                <span class="sm:hidden">{roles[id].short}</span>
+                <span class="hidden sm:inline">{roles[id].label}</span>
+              </a>
+            );
+          })}
+        </nav>
+      </div>
       <p class="mb-4 text-sm font-semibold uppercase tracking-[0.28em] text-slate-400">Alexander Polanco / Santo Domingo, RD</p>
       <h1 class="max-w-4xl text-5xl font-black leading-[0.98] tracking-[-0.05em] text-white sm:text-6xl lg:text-7xl">
         {content.title} <span class="text-orange-400">{content.highlight}</span>
