@@ -1,17 +1,31 @@
 import type { APIRoute } from 'astro';
+import { createRateLimiter, parseChatRequest } from '../../util/chatGuard';
 
 export const prerender = false;
 
+const MINUTE = 60_000;
+const perVisitor = createRateLimiter(10, MINUTE);
+// Cost ceiling: the visitor header can be spoofed when no proxy sets it.
+const overall = createRateLimiter(60, MINUTE);
+
+const json = (payload: object, status = 200) =>
+  new Response(JSON.stringify(payload), {
+    status,
+    headers: { 'Content-Type': 'application/json' }
+  });
+
 export const POST: APIRoute = async ({ request }) => {
   try {
-    const { messages, sessionId } = await request.json();
-    
-    // Validar formato de mensajes
-    if (!messages || !Array.isArray(messages) || messages.length === 0) {
-      return new Response(JSON.stringify({ error: 'Falta el historial de mensajes o el formato es inválido.' }), {
-        status: 400,
-        headers: { 'Content-Type': 'application/json' }
-      });
+    const visitor =
+      request.headers.get('cf-connecting-ip') || request.headers.get('x-real-ip') || 'unknown';
+
+    if (!perVisitor(visitor) || !overall('all')) {
+      return json({ error: 'Demasiados mensajes. Espera un minuto e inténtalo de nuevo.' }, 429);
+    }
+
+    const input = parseChatRequest(await request.json().catch(() => null));
+    if (!input) {
+      return json({ error: 'El mensaje está vacío, es demasiado largo o no es válido.' }, 400);
     }
 
     // Obtener URL del Webhook de n8n
@@ -19,50 +33,26 @@ export const POST: APIRoute = async ({ request }) => {
 
     if (!n8nUrl) {
       console.error('Error: N8N_WEBHOOK_URL no está configurada.');
-      return new Response(JSON.stringify({ error: 'La URL del Webhook de n8n no está configurada en el servidor.' }), {
-        status: 500,
-        headers: { 'Content-Type': 'application/json' }
-      });
+      return json({ error: 'El chat no está disponible en este momento.' }, 500);
     }
 
-    // Obtener el último mensaje del usuario
-    const chatInput = messages[messages.length - 1]?.content || '';
-
-    // Enviar petición a n8n
     const response = await fetch(n8nUrl, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        chatInput,
-        sessionId: sessionId || 'default-session'
-      })
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+      signal: AbortSignal.timeout(30_000)
     });
 
     if (!response.ok) {
-      const errorText = await response.text();
-      console.error('n8n Webhook Error:', errorText);
-      return new Response(JSON.stringify({ error: `n8n Webhook Error: ${errorText}` }), {
-        status: response.status,
-        headers: { 'Content-Type': 'application/json' }
-      });
+      console.error('n8n Webhook Error:', response.status, await response.text());
+      return json({ error: 'El asistente no respondió. Inténtalo de nuevo.' }, 502);
     }
 
     const data = await response.json();
-    
-    // Retornar la respuesta final del agente
-    return new Response(JSON.stringify({ response: data.response || data.output || 'Sin respuesta.' }), {
-      headers: {
-        'Content-Type': 'application/json'
-      }
-    });
 
-  } catch (error: any) {
+    return json({ response: data.response || data.output || 'Sin respuesta.' });
+  } catch (error) {
     console.error('Error en el endpoint de chat n8n:', error);
-    return new Response(JSON.stringify({ error: error.message || 'Error interno del servidor.' }), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json' }
-    });
+    return json({ error: 'Error interno del servidor.' }, 500);
   }
 };

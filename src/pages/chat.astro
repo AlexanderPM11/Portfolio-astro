@@ -434,7 +434,7 @@ import Logo from "../assets/img/Logo.png";
 
         const createSession = (initialTitle = i18n[currentLang].newChat) => {
           const newSession = {
-            id: Date.now().toString(),
+            id: crypto.randomUUID(),
             title: initialTitle,
             updatedAt: Date.now(),
             messages: []

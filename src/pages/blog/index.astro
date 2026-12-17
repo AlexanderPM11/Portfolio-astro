@@ -360,11 +360,19 @@ const allPosts = initialData.posts;
         ? btn.querySelector("span.relative")?.childNodes[0].textContent?.trim()
         : category;
 
-      let displayText = "";
-      if (category !== "all") displayText += ` en <span class="text-orange-400 font-semibold">${catName}</span>`;
-      if (query) displayText += ` buscando <span class="text-orange-400 font-semibold">"${query}"</span>`;
+      // catName and query come from the URL: insert them as text, never as HTML.
+      const highlight = (prefix: string, value: string) => {
+        const span = document.createElement("span");
+        span.className = "text-orange-400 font-semibold";
+        span.textContent = value;
+        return [prefix, span];
+      };
+      const parts = [
+        ...(category !== "all" ? highlight(" en ", catName ?? "") : []),
+        ...(query ? highlight(" buscando ", `"${query}"`) : []),
+      ];
 
-      if (elements.categoryInfo) elements.categoryInfo.innerHTML = displayText;
+      elements.categoryInfo?.replaceChildren(...parts);
       
       if (elements.filterIndicator) {
         elements.filterIndicator.classList.remove("hidden");
