@@ -4,19 +4,21 @@ WORKDIR /app
 
 # Instala dependencias
 COPY package*.json ./
-RUN npm install
+RUN npm ci --fetch-retries=5 --fetch-retry-mintimeout=20000
 
 # Copia el resto del proyecto y construye
 COPY . .
 RUN npm run build
+# Quita las dependencias de desarrollo sin volver a descargar nada
+RUN npm prune --omit=dev
 
 # Etapa 2: Servidor final (Node.js)
 FROM node:20-alpine AS runner
 WORKDIR /app
 
-# Copia las dependencias de producción
+# Reutiliza las dependencias ya instaladas en el builder
 COPY package*.json ./
-RUN npm install --omit=dev
+COPY --from=builder /app/node_modules ./node_modules
 
 # Copia la compilación del builder
 COPY --from=builder /app/dist ./dist
