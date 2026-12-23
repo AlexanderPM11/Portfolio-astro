@@ -1,5 +1,5 @@
 ---
-import { Youtube, Instagram, Menu, X } from "lucide-astro";
+import { Youtube, Instagram, Facebook, Menu, X } from "lucide-astro";
 import Logo from "../assets/img/Logo.png";
 import Button from "./common/Button.astro";
 import { roles, rolePath, type RoleId } from "../data/roles";
@@ -47,6 +47,16 @@ const home = current in roles ? rolePath(current) : "/";
         iconPosition="left"
       >
         Instagram
+      </Button>
+      <Button
+        variant="secondary"
+        href="https://www.facebook.com/profile.php?id=61583919554085"
+        target="_blank"
+        icon={Facebook}
+        class="!hover:bg-white/75 hover:text-blue-500"
+        iconPosition="left"
+      >
+        Facebook
       </Button>
       <Button
         variant="secondary"
@@ -122,6 +132,16 @@ const home = current in roles ? rolePath(current) : "/";
           iconPosition="left"
         >
           Instagram
+        </Button>
+        <Button
+          variant="secondary"
+          href="https://www.facebook.com/profile.php?id=61583919554085"
+          target="_blank"
+          icon={Facebook}
+          class="!hover:bg-white/75 hover:text-blue-500"
+          iconPosition="left"
+        >
+          Facebook
         </Button>
         <Button
           variant="secondary"
