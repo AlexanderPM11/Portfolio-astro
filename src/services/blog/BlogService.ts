@@ -1,6 +1,6 @@
 import type { BlogPost, Category } from "../../interface/Blog/BlogInterface";
 import type { ProjectPost } from "../../interface/Project/ProjectInterface";
-import { get } from "../apiClient";
+import { fetchWordpress, get } from "../apiClient";
 import { mapWordpressPost } from "./ProjectService";
 
 
@@ -85,7 +85,7 @@ export async function fetchPosts(categorySlug = "all", page = 1, perPage = 12, k
         if (cat) url += `&categories=${cat.id}`;
     }
 
-    const res = await fetch(url);
+    const res = await fetchWordpress(url);
     if (!res.ok) throw new Error("Error al obtener posts");
 
     const total = Number(res.headers.get("X-WP-Total") || "0");
@@ -130,7 +130,7 @@ export async function fetchLimitedPosts(
             // 3) loop: pedimos páginas hasta reunir `limit` o hasta agotar páginas
             while (collected.length < limit) {
                 const url = `${API_URL}&_embed&per_page=${perPage}&page=${page}`;
-                const res = await fetch(url);
+                const res = await fetchWordpress(url);
                 if (!res.ok) {
                     // si WP devuelve 400/404 cuando pedimos una página que no existe, salimos
                     if (res.status === 400 || res.status === 404) break;

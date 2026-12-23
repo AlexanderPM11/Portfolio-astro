@@ -16,7 +16,7 @@ export async function fetchBlogPost(id: string): Promise<BlogPost | null> {
       ""
     );
     const requestUrl = `${baseUrl}?rest_route=/wp/v2/posts/${id}&_embed`;
-    const response = await fetch(requestUrl);
+    const response = await fetchWordpress(requestUrl);
     if (!response.ok) throw new Error("Error fetching post");
     return await response.json();
   } catch (err) {
