@@ -1,5 +1,5 @@
 ---
-import { Youtube, Menu, X } from "lucide-astro";
+import { Youtube, Instagram, Menu, X } from "lucide-astro";
 import Logo from "../assets/img/Logo.png";
 import Button from "./common/Button.astro";
 import { roles, rolePath, type RoleId } from "../data/roles";
@@ -38,6 +38,16 @@ const home = current in roles ? rolePath(current) : "/";
     </nav>
 
     <div class="hidden lg:flex items-center space-x-4">
+      <Button
+        variant="secondary"
+        href="https://www.instagram.com/alexanderpolanco_dev/"
+        target="_blank"
+        icon={Instagram}
+        class="!hover:bg-white/75 hover:text-pink-500"
+        iconPosition="left"
+      >
+        Instagram
+      </Button>
       <Button
         variant="secondary"
         href="https://www.youtube.com/@AlexanderDev-pm"
@@ -101,8 +111,18 @@ const home = current in roles ? rolePath(current) : "/";
       >
       <a href="/blog" class="mobile-link">Blog</a>
 
-      <!-- Botón de YouTube usando tu componente -->
-      <div class="mt-6 ml-3">
+      <!-- Botones de redes -->
+      <div class="mt-6 ml-3 flex flex-col items-start gap-3">
+        <Button
+          variant="secondary"
+          href="https://www.instagram.com/alexanderpolanco_dev/"
+          target="_blank"
+          icon={Instagram}
+          class="!hover:bg-white/75 hover:text-pink-500"
+          iconPosition="left"
+        >
+          Instagram
+        </Button>
         <Button
           variant="secondary"
           href="https://www.youtube.com/@AlexanderDev-pm"
