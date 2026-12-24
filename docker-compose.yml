@@ -3,7 +3,10 @@
 # servicio (pestana Environment de Dokploy o un archivo .env junto a este): ver .env.production.example.
 services:
   astro_app:
-    build: .
+    build:
+      context: .
+      args:
+        PUBLIC_WORDPRESS_API_URL: ${PUBLIC_WORDPRESS_API_URL:-https://blog.apolanco.com/?rest_route=/wp/v2/posts}
     restart: unless-stopped
     # Dokploy enruta el dominio al puerto 3000 del contenedor; sin ports no choca con otros servicios.
     expose:
@@ -25,10 +28,11 @@ services:
       SMTP_FROM_ADDRESS: ${SMTP_FROM_ADDRESS:-alexanderrpolanco11@gmail.com}
       SMTP_FROM_NAME: ${SMTP_FROM_NAME:-Alexander Polanco}
 
+      N8N_WEBHOOK_URL: ${N8N_WEBHOOK_URL:-https://n8n.apolanco.com/webhook/alexander-chat}
+
       # --- Secretos: SOLO desde el entorno, nunca en este archivo ---
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       PORTAL_ADMIN_PASSWORD: ${PORTAL_ADMIN_PASSWORD:-}
-      N8N_WEBHOOK_URL: ${N8N_WEBHOOK_URL:-}
 
 volumes:
   portfolio_data:

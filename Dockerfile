@@ -8,6 +8,9 @@ RUN npm ci --fetch-retries=5 --fetch-retry-mintimeout=20000
 
 # Copia el resto del proyecto y construye
 COPY . .
+# Dokploy y otros crean su propio .env y pisan el del repositorio: esta URL se fija aqui (ARG) para el build.
+ARG PUBLIC_WORDPRESS_API_URL=https://blog.apolanco.com/?rest_route=/wp/v2/posts
+ENV PUBLIC_WORDPRESS_API_URL=$PUBLIC_WORDPRESS_API_URL
 RUN npm run build
 # Quita las dependencias de desarrollo sin volver a descargar nada
 RUN npm prune --omit=dev
