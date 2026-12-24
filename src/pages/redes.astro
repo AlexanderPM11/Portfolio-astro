@@ -1,13 +1,14 @@
 ---
 import "../styles/global.css";
 import avatar from "../assets/img/profile-Photoroom.png";
-import { Youtube, Instagram, Facebook, Globe, Github } from "lucide-astro";
+import { Youtube, Instagram, Facebook, Twitch, Globe, Github } from "lucide-astro";
+import TikTokIcon from "../components/common/TikTokIcon.astro";
 
 const links = [
   {
     label: "YouTube",
-    detail: "@AlexanderDev-pm",
-    href: "https://www.youtube.com/@AlexanderDev-pm",
+    detail: "@alexanderpolanco_dev",
+    href: "https://www.youtube.com/@alexanderpolanco_dev",
     icon: Youtube,
     tile: "bg-red-500/15 text-red-400",
   },
@@ -17,6 +18,20 @@ const links = [
     href: "https://www.instagram.com/alexanderpolanco_dev/",
     icon: Instagram,
     tile: "bg-pink-500/15 text-pink-400",
+  },
+  {
+    label: "TikTok",
+    detail: "@alexanderpolanco_dev",
+    href: "https://www.tiktok.com/@alexanderpolanco_dev",
+    icon: TikTokIcon,
+    tile: "bg-cyan-400/15 text-cyan-300",
+  },
+  {
+    label: "Twitch",
+    detail: "alexanderchessrd",
+    href: "https://www.twitch.tv/alexanderchessrd",
+    icon: Twitch,
+    tile: "bg-purple-500/15 text-purple-400",
   },
   {
     label: "Facebook",

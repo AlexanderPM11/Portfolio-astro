@@ -1,0 +1,92 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import { getDb } from "../../server/db";
+import { listCourses, listFiles, listUserEnrollments } from "../../server/repo";
+import { currentUser, redirect } from "../../server/session";
+
+export const prerender = false;
+
+const user = currentUser(Astro.request);
+if (!user) return redirect("/acceso");
+
+const db = getDb();
+const status = new Map(listUserEnrollments(db, user.id).map((row) => [row.course_slug, row.status]));
+const courses = listCourses(db, true).map((course) => ({
+  ...course,
+  access: status.get(course.slug) ?? null,
+  cover: listFiles(db, course.slug).find((file) => file.kind === "cover") ?? null,
+}));
+const mine = courses.filter((course) => course.access === "active");
+const others = courses.filter((course) => course.access !== "active");
+const notice = Astro.url.searchParams.get("solicitud");
+const levels: Record<string, string> = { inicial: "Inicial", intermedio: "Intermedio", avanzado: "Avanzado" };
+---
+
+<Layout title="Mi portal | Alexander Polanco" noindex>
+  <section class="bg-[#080b12] px-6 pb-20 pt-32 text-white lg:px-10">
+    <div class="mx-auto max-w-5xl">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p class="text-sm font-semibold uppercase tracking-[0.28em] text-orange-300">Portal de cursos</p>
+          <h1 class="mt-3 text-3xl font-black tracking-tight sm:text-4xl">Hola, {user.name.split(" ")[0]}</h1>
+        </div>
+        <div class="flex items-center gap-3">
+          {user.role === "admin" && (
+            <a href="/admin" class="inline-flex min-h-11 items-center rounded-xl border border-orange-400/50 px-4 text-sm font-semibold text-orange-300 hover:bg-orange-400/10">Administrar cursos</a>
+          )}
+          <form method="post" action="/api/auth/logout">
+            <button type="submit" class="min-h-11 rounded-xl border border-white/15 px-4 text-sm text-gray-200 hover:border-orange-400/60">Cerrar sesión</button>
+          </form>
+        </div>
+      </div>
+
+      {notice === "ok" && <p role="status" class="mt-6 rounded-2xl border border-green-400/30 bg-green-400/10 p-4 text-green-200">Solicitud enviada. Te daré acceso cuando la revise.</p>}
+      {notice === "error" && <p role="alert" class="mt-6 rounded-2xl border border-red-400/30 bg-red-400/10 p-4 text-red-200">No se pudo registrar la solicitud.</p>}
+
+      <h2 class="mt-12 text-xl font-bold">Mis cursos</h2>
+      {mine.length === 0 ? (
+        <p class="mt-3 text-slate-300">Todavía no tienes cursos activos. Solicita acceso a uno de la lista de abajo.</p>
+      ) : (
+        <ul class="mt-4 grid gap-5 sm:grid-cols-2">
+          {mine.map((course) => (
+            <li class="overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04]">
+              {course.cover && <img src={`/api/files/${course.cover.id}`} alt="" class="h-40 w-full object-cover" />}
+              <div class="p-5">
+                <p class="text-xs font-semibold uppercase tracking-wider text-orange-300">{levels[course.level]}</p>
+                <h3 class="mt-1 text-lg font-bold">{course.title}</h3>
+                <p class="mt-2 text-sm text-slate-300">{course.summary}</p>
+                <a href={`/portal/${course.slug}`} class="mt-4 inline-flex min-h-11 items-center rounded-xl bg-orange-500 px-4 text-sm font-semibold text-white hover:bg-orange-400">Entrar al curso</a>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <h2 class="mt-12 text-xl font-bold">Cursos disponibles</h2>
+      {others.length === 0 ? (
+        <p class="mt-3 text-slate-300">No hay más cursos publicados por ahora.</p>
+      ) : (
+        <ul class="mt-4 grid gap-5 sm:grid-cols-2">
+          {others.map((course) => (
+            <li class="overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04]">
+              {course.cover && <img src={`/api/files/${course.cover.id}`} alt="" class="h-40 w-full object-cover" />}
+              <div class="p-5">
+              <p class="text-xs font-semibold uppercase tracking-wider text-orange-300">{levels[course.level]}</p>
+              <h3 class="mt-1 text-lg font-bold">{course.title}</h3>
+              <p class="mt-2 text-sm text-slate-300">{course.summary}</p>
+              {course.access === "pending" ? (
+                <p class="mt-4 inline-flex min-h-11 items-center rounded-xl border border-white/15 px-4 text-sm text-gray-300">Solicitud pendiente</p>
+              ) : (
+                <form method="post" action="/api/portal/request" class="mt-4">
+                  <input type="hidden" name="slug" value={course.slug} />
+                  <button type="submit" class="min-h-11 rounded-xl border border-orange-400/50 px-4 text-sm font-semibold text-orange-300 hover:bg-orange-400/10">Solicitar acceso</button>
+                </form>
+              )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  </section>
+</Layout>

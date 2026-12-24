@@ -1,5 +1,6 @@
 ---
-import { Youtube, Instagram, Facebook, Menu, X, MessageCircle } from "lucide-astro";
+import { Youtube, Instagram, Facebook, Twitch, Menu, X, MessageCircle } from "lucide-astro";
+import TikTokIcon from "./common/TikTokIcon.astro";
 import Logo from "../assets/img/Logo.png";
 import Button from "./common/Button.astro";
 import { homeFor } from "../data/roles";
@@ -12,7 +13,7 @@ const onPath = (match: string) => pathname === match || pathname.startsWith(`${m
 const main = [
   { label: "Inicio", href: home, target: "#hero" },
   { label: "Proyectos", href: `${home}#projects`, target: "#projects" },
-  { label: "Cursos", href: "/cursos", match: "/cursos" },
+  { label: "Cursos", href: "/cursos", match: "/cursos", beta: true },
   { label: "Consultoría", href: "/consultoria", match: "/consultoria" },
   { label: "Sobre mí", href: `${home}#about`, target: "#about" },
   { label: "Blog", href: "/blog", match: "/blog" },
@@ -23,12 +24,15 @@ const secondary = [
   { label: "Habilidades", href: `${home}#skills`, target: "#skills" },
   { label: "Aportes", href: `${home}#focus`, target: "#focus" },
   { label: "Flujo", href: `${home}#process`, target: "#process" },
+  { label: "Portal", href: "/portal", target: "" },
 ];
 
 const socials = [
   { name: "Instagram", href: "https://www.instagram.com/alexanderpolanco_dev/", icon: Instagram, hover: "hover:text-pink-500" },
   { name: "Facebook", href: "https://www.facebook.com/profile.php?id=61583919554085", icon: Facebook, hover: "hover:text-blue-500" },
-  { name: "YouTube", href: "https://www.youtube.com/@AlexanderDev-pm", icon: Youtube, hover: "hover:text-red-500" },
+  { name: "TikTok", href: "https://www.tiktok.com/@alexanderpolanco_dev", icon: TikTokIcon, hover: "hover:text-cyan-300" },
+  { name: "Twitch", href: "https://www.twitch.tv/alexanderchessrd", icon: Twitch, hover: "hover:text-purple-400" },
+  { name: "YouTube", href: "https://www.youtube.com/@alexanderpolanco_dev", icon: Youtube, hover: "hover:text-red-500" },
 ];
 ---
 
@@ -58,6 +62,11 @@ const socials = [
             aria-current={item.current ? "page" : undefined}
           >
             {item.label}
+            {item.beta && (
+              <span class="ml-1.5 inline-block rounded-full border border-orange-400/50 bg-orange-400/10 px-1.5 py-px align-middle text-[9px] font-bold uppercase leading-none tracking-wider text-orange-300">
+                Beta<span class="sr-only"> (en desarrollo)</span>
+              </span>
+            )}
           </a>
         ))
       }
@@ -129,6 +138,11 @@ const socials = [
             aria-current={item.current ? "page" : undefined}
           >
             {item.label}
+            {item.beta && (
+              <span class="ml-1.5 inline-block rounded-full border border-orange-400/50 bg-orange-400/10 px-1.5 py-px align-middle text-[9px] font-bold uppercase leading-none tracking-wider text-orange-300">
+                Beta<span class="sr-only"> (en desarrollo)</span>
+              </span>
+            )}
           </a>
         ))
       }

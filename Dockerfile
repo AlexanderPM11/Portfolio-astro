@@ -1,5 +1,5 @@
 # Etapa 1: Construcción de la app Astro
-FROM node:20-alpine AS builder
+FROM node:22-alpine AS builder
 WORKDIR /app
 
 # Instala dependencias
@@ -13,7 +13,7 @@ RUN npm run build
 RUN npm prune --omit=dev
 
 # Etapa 2: Servidor final (Node.js)
-FROM node:20-alpine AS runner
+FROM node:22-alpine AS runner
 WORKDIR /app
 
 # Reutiliza las dependencias ya instaladas en el builder
@@ -22,6 +22,7 @@ COPY --from=builder /app/node_modules ./node_modules
 
 # Copia la compilación del builder
 COPY --from=builder /app/dist ./dist
+COPY scripts ./scripts
 
 # Variables de entorno
 ENV HOST=0.0.0.0

@@ -9,8 +9,11 @@ services:
     volumes:
       - .:/app
       - /app/node_modules
+      # Accounts, courses and uploaded files (SQLite + uploads). Back this folder up.
+      - ./data:/app/data
     environment:
       - NODE_ENV=production
+      - DATA_DIR=/app/data
       - N8N_WEBHOOK_URL=${N8N_WEBHOOK_URL}
       # SMTP for the inquiry form and the visit notice. Values come from the .env on the server.
       - ADMIN_EMAILS=${ADMIN_EMAILS}

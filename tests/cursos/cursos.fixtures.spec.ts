@@ -120,7 +120,7 @@ test.describe('catálogo', () => {
     await stubExternals(page);
     await page.goto('/cursos');
     await expect(page.getByText('Beta · En construcción')).toBeVisible();
-    await expect(page.getByText('El portal de cursos (cuentas, aula y panel) viene más adelante')).toBeVisible();
+    await expect(page.getByText('El portal de cursos (cuentas, aula y panel) está en beta y sigue en desarrollo')).toBeVisible();
     await page.goto(`/cursos/${FIXTURE.available.slug}`);
     await expect(page.getByText('Beta · En construcción')).toBeVisible();
   });
@@ -341,7 +341,7 @@ test.describe('navegación, pie y chats', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/cursos/${FIXTURE.available.slug}`);
     const nav = page.getByRole('navigation', { name: 'Principal', exact: true });
-    await expect(nav.getByRole('link')).toHaveText(['Inicio', 'Proyectos', 'Cursos', 'Consultoría', 'Sobre mí', 'Blog', 'Contacto']);
+    await expect(nav.getByRole('link')).toHaveText(['Inicio', 'Proyectos', /Cursos\s*Beta/, 'Consultoría', 'Sobre mí', 'Blog', 'Contacto']);
     await expect(nav.getByRole('link', { name: 'Cursos' })).toHaveAttribute('aria-current', 'page');
 
     const footer = page.locator('footer');
@@ -388,7 +388,7 @@ test.describe('navegación, pie y chats', () => {
     await page.goBack();
     await expect(page).toHaveURL(/\/cursos$/);
     await expect(menu).toBeHidden();
-    await expect(page.locator('#site-header a.mobile-link[aria-current="page"]')).toHaveText('Cursos');
+    await expect(page.locator('#site-header a.mobile-link[aria-current="page"]')).toHaveText(/Cursos\s*Beta/);
   });
 
   test('barra flotante: en escritorio con ambos chats y en móvil solo el sobre', async ({ page }) => {

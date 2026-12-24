@@ -1,0 +1,143 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import { getDb } from "../../server/db";
+import { getCourse, listEnrollments, listFiles, listLessons } from "../../server/repo";
+import { MAX_UPLOAD_BYTES } from "../../server/uploads";
+import { currentUser, redirect } from "../../server/session";
+
+export const prerender = false;
+
+const user = currentUser(Astro.request);
+if (!user) return redirect("/acceso");
+if (user.role !== "admin") return new Response("Prohibido", { status: 403 });
+
+const db = getDb();
+const slug = Astro.params.slug ?? "";
+const course = getCourse(db, slug);
+if (!course) return new Response("No encontrado", { status: 404 });
+
+const lessons = listLessons(db, slug);
+const files = listFiles(db, slug);
+const enrollments = listEnrollments(db, slug);
+const saved = Astro.url.searchParams.get("guardado");
+const error = Astro.url.searchParams.get("error");
+const errors: Record<string, string> = {
+  leccion: "La lección necesita un título de al menos 2 caracteres.",
+  archivo: "Archivo no válido. Permitidos: PNG, JPG, WEBP (portada) y además PDF, ZIP o TXT (material), hasta 25 MB.",
+  acceso: "No se pudo cambiar el acceso. Revisa que el correo corresponda a una cuenta creada.",
+};
+
+const inputClass =
+  "w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-white placeholder-gray-400 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-orange-500";
+const label = "block text-sm font-medium text-gray-200";
+const card = "mt-4 space-y-4 rounded-3xl border border-white/10 bg-white/[0.04] p-6";
+const primary = "min-h-12 rounded-2xl bg-orange-500 px-6 font-semibold text-white hover:bg-orange-400";
+const danger = "min-h-11 rounded-xl border border-white/15 px-4 text-sm text-gray-200 hover:border-red-400/60";
+---
+
+<Layout title={`Editar ${course.title} | Administración`} noindex>
+  <section class="bg-[#080b12] px-6 pb-20 pt-32 text-white lg:px-10">
+    <div class="mx-auto max-w-3xl">
+      <a href="/admin" class="text-sm text-orange-300 underline">← Administración</a>
+      <h1 class="mt-4 text-3xl font-black tracking-tight">{course.title}</h1>
+      {saved && <p role="status" class="mt-4 rounded-2xl border border-green-400/30 bg-green-400/10 p-4 text-green-200">Guardado.</p>}
+      {error && <p role="alert" class="mt-4 rounded-2xl border border-red-400/30 bg-red-400/10 p-4 text-red-200">{errors[error] ?? "No se pudo guardar."}</p>}
+
+      <h2 class="mt-10 text-xl font-bold">Datos del curso</h2>
+      <form method="post" action="/api/admin/course-save" class={card}>
+        <input type="hidden" name="slug" value={course.slug} />
+        <div><label for="c-title" class={label}>Título</label><input id="c-title" name="title" required minlength="3" maxlength="120" value={course.title} class={inputClass} /></div>
+        <div><label for="c-summary" class={label}>Resumen</label><textarea id="c-summary" name="summary" rows="3" maxlength="600" class={inputClass}>{course.summary}</textarea></div>
+        <div>
+          <label for="c-level" class={label}>Nivel</label>
+          <select id="c-level" name="level" class={inputClass}>
+            {["inicial", "intermedio", "avanzado"].map((level) => <option value={level} selected={course.level === level}>{level[0].toUpperCase() + level.slice(1)}</option>)}
+          </select>
+        </div>
+        <label class="flex min-h-11 items-center gap-3 text-gray-200"><input type="checkbox" name="published" checked={course.published} class="h-5 w-5 accent-orange-500" /> Publicado (visible para los alumnos en el portal)</label>
+        <button type="submit" class={primary}>Guardar</button>
+      </form>
+
+      <h2 class="mt-12 text-xl font-bold">Portada</h2>
+      <form method="post" action="/api/admin/upload" enctype="multipart/form-data" class={card}>
+        <input type="hidden" name="slug" value={course.slug} />
+        <input type="hidden" name="kind" value="cover" />
+        <div><label for="cover-file" class={label}>Imagen (PNG, JPG o WEBP, máx. {MAX_UPLOAD_BYTES / 1024 / 1024} MB)</label><input id="cover-file" name="file" type="file" accept=".png,.jpg,.jpeg,.webp" required class="mt-2 block w-full text-sm text-gray-300" /></div>
+        <button type="submit" class={primary}>Subir portada</button>
+      </form>
+
+      <h2 class="mt-12 text-xl font-bold">Lecciones ({lessons.length})</h2>
+      <ol class="mt-4 space-y-3">
+        {lessons.map((lesson, index) => (
+          <li class="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <strong>{index + 1}. {lesson.title}</strong>
+              <form method="post" action="/api/admin/lesson-delete">
+                <input type="hidden" name="slug" value={course.slug} /><input type="hidden" name="lesson_id" value={lesson.id} />
+                <button type="submit" class={danger}>Borrar lección</button>
+              </form>
+            </div>
+            <form method="post" action="/api/admin/upload" enctype="multipart/form-data" class="mt-3 flex flex-wrap items-center gap-3">
+              <input type="hidden" name="slug" value={course.slug} /><input type="hidden" name="lesson_id" value={lesson.id} /><input type="hidden" name="kind" value="resource" />
+              <label for={`lf-${lesson.id}`} class="text-sm text-gray-300">Adjuntar archivo</label>
+              <input id={`lf-${lesson.id}`} name="file" type="file" accept=".pdf,.zip,.txt,.png,.jpg,.jpeg,.webp" required class="text-sm text-gray-300" />
+              <button type="submit" class="min-h-11 rounded-xl border border-orange-400/50 px-4 text-sm font-semibold text-orange-300">Subir</button>
+            </form>
+          </li>
+        ))}
+      </ol>
+      <form method="post" action="/api/admin/lesson-add" class={card}>
+        <input type="hidden" name="slug" value={course.slug} />
+        <div><label for="l-title" class={label}>Título de la lección</label><input id="l-title" name="title" required minlength="2" maxlength="140" class={inputClass} /></div>
+        <div><label for="l-body" class={label}>Contenido (texto plano)</label><textarea id="l-body" name="body" rows="5" maxlength="8000" class={inputClass}></textarea></div>
+        <div><label for="l-video" class={label}>Enlace de video (opcional, https)</label><input id="l-video" name="video_url" type="url" class={inputClass} placeholder="https://" /></div>
+        <button type="submit" class={primary}>Añadir lección</button>
+      </form>
+
+      <h2 class="mt-12 text-xl font-bold">Material general</h2>
+      <ul class="mt-4 space-y-2">
+        {files.filter((f) => f.kind === "resource" && f.lesson_id === null).map((file) => (
+          <li class="flex flex-wrap items-center justify-between gap-3 text-sm"><a href={`/api/files/${file.id}`} class="text-orange-300 underline">{file.original_name}</a>
+            <form method="post" action="/api/admin/file-delete"><input type="hidden" name="slug" value={course.slug} /><input type="hidden" name="file_id" value={file.id} /><button type="submit" class={danger}>Borrar</button></form>
+          </li>
+        ))}
+      </ul>
+      <form method="post" action="/api/admin/upload" enctype="multipart/form-data" class={card}>
+        <input type="hidden" name="slug" value={course.slug} /><input type="hidden" name="kind" value="resource" />
+        <div><label for="m-file" class={label}>Archivo (PDF, ZIP, TXT o imagen)</label><input id="m-file" name="file" type="file" accept=".pdf,.zip,.txt,.png,.jpg,.jpeg,.webp" required class="mt-2 block w-full text-sm text-gray-300" /></div>
+        <button type="submit" class={primary}>Subir material</button>
+      </form>
+
+      <h2 class="mt-12 text-xl font-bold">Alumnos con acceso</h2>
+      <ul class="mt-4 space-y-2">
+        {enrollments.map((row) => (
+          <li class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-sm">
+            <span>{row.name} <span class="text-slate-400">({row.email})</span> · {row.status === "active" ? "Activo" : "Pendiente"}</span>
+            <form method="post" action="/api/admin/enroll" class="flex gap-2">
+              <input type="hidden" name="slug" value={course.slug} /><input type="hidden" name="user_id" value={row.user_id} />
+              {row.status === "pending" && <button name="status" value="active" type="submit" class="min-h-11 rounded-xl bg-orange-500 px-4 font-semibold text-white">Aprobar</button>}
+              <button name="status" value="none" type="submit" class={danger}>Quitar</button>
+            </form>
+          </li>
+        ))}
+      </ul>
+      <form method="post" action="/api/admin/enroll" class={card}>
+        <input type="hidden" name="slug" value={course.slug} /><input type="hidden" name="status" value="active" />
+        <div><label for="e-email" class={label}>Dar acceso por correo (la cuenta debe existir)</label><input id="e-email" name="email" type="email" required class={inputClass} /></div>
+        <button type="submit" class={primary}>Dar acceso</button>
+      </form>
+
+      <h2 class="mt-12 text-xl font-bold">Zona peligrosa</h2>
+      <form method="post" action="/api/admin/course-delete" class="mt-4" id="delete-form">
+        <input type="hidden" name="slug" value={course.slug} />
+        <button type="submit" class="min-h-11 rounded-xl border border-red-400/50 px-4 text-sm font-semibold text-red-300 hover:bg-red-400/10">Borrar curso con sus lecciones y archivos</button>
+      </form>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  document.getElementById("delete-form")?.addEventListener("submit", (event) => {
+    if (!confirm("¿Borrar el curso, sus lecciones y archivos? No se puede deshacer.")) event.preventDefault();
+  });
+</script>

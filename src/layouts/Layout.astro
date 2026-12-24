@@ -12,6 +12,8 @@ interface Props {
   canonical?: string;
   image?: string;
   ogType?: "website" | "article";
+  /** Private pages (account, portal, admin) must stay out of search results. */
+  noindex?: boolean;
 }
 
 const DEFAULT_TITLE = "Alexander Polanco | Automatización y Software";
@@ -23,7 +25,7 @@ const DEFAULT_TWITTER_DESCRIPTION =
 const DEFAULT_IMAGE =
   "https://res.cloudinary.com/dve1upw2p/image/upload/v1758851393/profile-BWVUyPib_we75pc.png";
 
-const { title, description, canonical, image = DEFAULT_IMAGE, ogType = "website" } = Astro.props;
+const { title, description, canonical, image = DEFAULT_IMAGE, ogType = "website", noindex = false } = Astro.props;
 const pageTitle = title ?? DEFAULT_TITLE;
 const ogTitle = title ?? DEFAULT_OG_TITLE;
 const ogDescription = description ?? DEFAULT_DESCRIPTION;
@@ -40,6 +42,7 @@ const twitterDescription = description ?? DEFAULT_TWITTER_DESCRIPTION;
     <title>{pageTitle}</title>
     {description && <meta name="description" content={description} />}
     {canonical && <link rel="canonical" href={canonical} />}
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
 
     <meta
       name="google-site-verification"

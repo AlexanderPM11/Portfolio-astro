@@ -24,3 +24,5 @@ Route: inline (units share the same server core, no disjoint surfaces).
 ## Log
 
 - L1: "Si" (answer to: option A inside this Astro project, or option B in the ASP.NET Core API; recommendation A). Preceded by: "necesito saber si integraste que los usuarios puedan crear cuentas o iniciar sección para así tener un portal o un panel donde ver los cursos. Y además yo también pueda subir mis cursos y demás. Todo eso debe estar integrado."
+
+- L2: Observed: node --test 45 pass; Playwright portal 6 pass; cursos suites 31/3/3 pass; npm run build ok; built server opens SQLite and serves /acceso, /portal. Decision: portal courses are private (classroom); public catalog stays on content JSON. Social links (TikTok, Twitch, new YouTube) and Beta tag on the Cursos nav added on request.

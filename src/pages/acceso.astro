@@ -1,0 +1,119 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { currentUser, redirect } from "../server/session";
+
+export const prerender = false;
+
+if (currentUser(Astro.request)) return redirect("/portal");
+
+const inputClass =
+  "w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3.5 text-white placeholder-gray-400 transition focus:border-transparent focus:outline-none focus:ring-2 focus:ring-orange-500";
+const labelClass = "block text-sm font-medium text-gray-200";
+---
+
+<Layout
+  title="Acceder | Alexander Polanco"
+  description="Entra o crea tu cuenta para ver tus cursos."
+  noindex
+>
+  <section class="bg-[#080b12] px-6 pb-20 pt-32 text-white lg:px-10">
+    <div class="mx-auto max-w-md">
+      <p class="text-sm font-semibold uppercase tracking-[0.28em] text-orange-300">Portal de cursos</p>
+      <h1 class="mt-3 text-3xl font-black tracking-tight sm:text-4xl">Accede a tu cuenta</h1>
+
+      <div role="tablist" aria-label="Acceso" class="mt-8 grid grid-cols-2 gap-1 rounded-2xl border border-white/10 bg-white/5 p-1">
+        <button type="button" role="tab" id="tab-login" aria-selected="true" aria-controls="panel-login" data-tab="login"
+          class="min-h-11 rounded-xl text-sm font-semibold text-gray-300 aria-selected:bg-orange-500 aria-selected:text-white focus-visible:outline-2 focus-visible:outline-orange-400">
+          Iniciar sesión
+        </button>
+        <button type="button" role="tab" id="tab-register" aria-selected="false" aria-controls="panel-register" data-tab="register"
+          class="min-h-11 rounded-xl text-sm font-semibold text-gray-300 aria-selected:bg-orange-500 aria-selected:text-white focus-visible:outline-2 focus-visible:outline-orange-400">
+          Crear cuenta
+        </button>
+      </div>
+
+      <div class="mt-6 rounded-3xl border border-white/10 bg-white/[0.04] p-6 sm:p-8">
+        <form id="panel-login" role="tabpanel" aria-labelledby="tab-login" data-auth="login" class="space-y-5" novalidate>
+          <div>
+            <label for="login-email" class={labelClass}>Correo</label>
+            <input id="login-email" name="email" type="email" autocomplete="email" required class={inputClass} />
+          </div>
+          <div>
+            <label for="login-password" class={labelClass}>Contraseña</label>
+            <input id="login-password" name="password" type="password" autocomplete="current-password" required class={inputClass} />
+          </div>
+          <p role="alert" data-error class="min-h-5 text-sm text-red-300"></p>
+          <button type="submit" class="min-h-12 w-full rounded-2xl bg-orange-500 px-5 font-semibold text-white transition hover:bg-orange-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-300 disabled:opacity-60">
+            Entrar
+          </button>
+        </form>
+
+        <form id="panel-register" role="tabpanel" aria-labelledby="tab-register" data-auth="register" class="space-y-5" hidden novalidate>
+          <div>
+            <label for="register-name" class={labelClass}>Nombre</label>
+            <input id="register-name" name="name" type="text" autocomplete="name" required class={inputClass} />
+          </div>
+          <div>
+            <label for="register-email" class={labelClass}>Correo</label>
+            <input id="register-email" name="email" type="email" autocomplete="email" required class={inputClass} />
+          </div>
+          <div>
+            <label for="register-password" class={labelClass}>Contraseña</label>
+            <input id="register-password" name="password" type="password" autocomplete="new-password" minlength="10" required aria-describedby="register-hint" class={inputClass} />
+            <p id="register-hint" class="mt-1 text-xs text-gray-400">Al menos 10 caracteres.</p>
+          </div>
+          <p role="alert" data-error class="min-h-5 text-sm text-red-300"></p>
+          <button type="submit" class="min-h-12 w-full rounded-2xl bg-orange-500 px-5 font-semibold text-white transition hover:bg-orange-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-300 disabled:opacity-60">
+            Crear cuenta
+          </button>
+        </form>
+      </div>
+      <p class="mt-6 text-center text-sm text-slate-400">
+        ¿Dudas antes de registrarte? <a href="/consultoria" class="text-orange-300 underline">Escríbeme por correo</a>.
+      </p>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  const forms = document.querySelectorAll<HTMLFormElement>("form[data-auth]");
+  const tabs = document.querySelectorAll<HTMLButtonElement>("[data-tab]");
+
+  const show = (name: string) => {
+    tabs.forEach((tab) => tab.setAttribute("aria-selected", String(tab.dataset.tab === name)));
+    forms.forEach((form) => (form.hidden = form.dataset.auth !== name));
+  };
+  tabs.forEach((tab) => tab.addEventListener("click", () => show(tab.dataset.tab!)));
+  if (location.hash === "#registro") show("register");
+
+  forms.forEach((form) =>
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const error = form.querySelector<HTMLElement>("[data-error]")!;
+      const button = form.querySelector<HTMLButtonElement>("button[type=submit]")!;
+      if (button.disabled) return;
+      error.textContent = "";
+      if (!form.checkValidity()) {
+        error.textContent = "Completa todos los campos con datos válidos.";
+        return;
+      }
+      button.disabled = true;
+      try {
+        const response = await fetch(`/api/auth/${form.dataset.auth}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(Object.fromEntries(new FormData(form))),
+        });
+        const result = await response.json().catch(() => ({}));
+        if (response.ok) {
+          location.assign(result.role === "admin" ? "/admin" : "/portal");
+          return;
+        }
+        error.textContent = result.error ?? "No se pudo completar. Inténtalo de nuevo.";
+      } catch {
+        error.textContent = "No hay conexión. Inténtalo de nuevo.";
+      }
+      button.disabled = false;
+    }),
+  );
+</script>

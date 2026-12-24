@@ -70,3 +70,15 @@ Si no hay ninguno configurado, no sale nada de la página.
 - `npm run test:unit`: lógica pura (asuntos, validación, mailto, filtros, analítica, correo SMTP).
 - `npm run test:cursos`: tres ejecuciones de Playwright, una por servidor de desarrollo (no pueden coincidir porque comparten módulos generados): cursos de prueba (`tests/fixtures/courses`), catálogo vacío (`tests/fixtures/empty`) y contenido real. Los endpoints de correo, Tawk.to y los servicios de ubicación se interceptan; no se envía nada real. `COURSE_CONTENT_DIR` y `ASTRO_CACHE_DIR` solo sirven para estas pruebas.
 - Las capturas (1440, 390 y 320 px) se regeneran en `docs/capturas/`.
+
+## Portal de cursos (beta)
+
+Cuentas, panel de alumnos y panel de administración dentro del mismo proyecto Astro. Sin servicios externos.
+
+- **Datos:** SQLite (`node:sqlite`, Node 22.13 o superior) en `DATA_DIR/portfolio.db` y archivos subidos en `DATA_DIR/uploads`. En producción `DATA_DIR=/app/data`, montado desde `./data` junto al `docker-compose.yml`. **Haz copia de esa carpeta.**
+- **Rutas:** `/acceso` (entrar o crear cuenta), `/portal` (mis cursos y solicitar acceso), `/portal/[curso]` (lecciones y material), `/admin` y `/admin/[curso]` (crear, publicar, lecciones, portada, archivos y accesos).
+- **Primer administrador:** crea tu cuenta en `/acceso` y luego, en el servidor: `docker exec astro_app node scripts/make-admin.mjs tu@correo.com`. No existe formulario web para esto.
+- **Seguridad:** contraseñas con scrypt; sesión en cookie `httpOnly` (el servidor guarda solo el hash del token, 14 días); comprobación de origen en cada acción; límites de intentos en registro e inicio de sesión; archivos solo por `/api/files/[id]` con permiso (alumno con acceso activo o administrador), tipos permitidos por extensión y contenido, máximo 25 MB; el texto de las lecciones se muestra como texto y los videos solo aceptan enlaces http(s).
+- **Flujo del alumno:** se registra, solicita acceso a un curso publicado y tú lo apruebas en `/admin`. Mientras tanto solo ve la portada.
+- **Límite actual:** los cursos creados en el portal son privados (aula). El catálogo público `/cursos` sigue saliendo de `src/content/courses/*.json`.
+- **Pruebas:** `npm run test:unit` (incluye `src/server`) y `npm run test:portal` (flujo completo con datos temporales en `test-data/`).
