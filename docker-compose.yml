@@ -12,3 +12,12 @@ services:
     environment:
       - NODE_ENV=production
       - N8N_WEBHOOK_URL=${N8N_WEBHOOK_URL}
+      # SMTP for the inquiry form and the visit notice. Values come from the .env on the server.
+      - ADMIN_EMAILS=${ADMIN_EMAILS}
+      - SMTP_HOST=${SMTP_HOST}
+      - SMTP_PORT=${SMTP_PORT}
+      - SMTP_USERNAME=${SMTP_USERNAME}
+      - SMTP_PASSWORD=${SMTP_PASSWORD}
+      - SMTP_FROM_ADDRESS=${SMTP_FROM_ADDRESS}
+      - SMTP_FROM_NAME=${SMTP_FROM_NAME}
+      - SMTP_USE_SSL=${SMTP_USE_SSL}

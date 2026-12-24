@@ -41,7 +41,7 @@ export async function handleVisitorNotification() {
       // Guardar timestamp actual en localStorage
       localStorage.setItem(STORAGE_KEY, Date.now().toString());
     } else {
-      console.error("No se pudo enviar el correo de visita. Revisa EmailJS.");
+      console.error("No se pudo enviar el correo de visita. Revisa la configuración SMTP del servidor.");
     }
   } catch (error) {
     console.error("Error en el aviso de visita:", error);

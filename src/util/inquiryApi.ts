@@ -1,6 +1,4 @@
-// Transport for the own mail handler (ASP.NET Core). Used when PUBLIC_INQUIRY_API_URL is set;
-// otherwise sendMessage keeps using EmailJS. The contract is a JSON POST:
-//   { name, email, subject, message }  ->  any 2xx means "accepted".
+// Browser side of the inquiry endpoint: a JSON POST, where any 2xx means "accepted".
 export type InquiryPayload = { name: string; email: string; subject: string; message: string };
 
 export const postInquiry = async (

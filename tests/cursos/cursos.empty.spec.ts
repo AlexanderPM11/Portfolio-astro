@@ -15,7 +15,7 @@ test('catálogo vacío: invita a sugerir un tema y no muestra ofertas', async ({
   await page.locator('#tema-message').fill('Me gustaría un curso de Flutter.');
   await page.getByRole('button', { name: 'Enviar consulta por correo' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Tu consulta se envió' })).toBeVisible();
-  expect(calls[0].template_params.service).toBe('[Curso] Sugerencia de tema');
+  expect(calls[0].subject).toBe('[Curso] Sugerencia de tema');
 });
 
 test('el borrador no tiene ficha', async ({ page }) => {

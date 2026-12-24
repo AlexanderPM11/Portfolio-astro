@@ -70,7 +70,7 @@ export const subjectMatterFor = (ctx: InquiryContext): string | null => {
   }
 };
 
-// The EmailJS template may show only {{message}}, so the context travels inside it.
+// The mail shows name, reply address and this message, so the context travels inside the message.
 export const buildMessage = (ctx: InquiryContext, origin: string, text: string): string => {
   const lines = [`Motivo: ${reasonFor(ctx)}`];
   const matter = subjectMatterFor(ctx);

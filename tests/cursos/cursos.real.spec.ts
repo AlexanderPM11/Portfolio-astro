@@ -23,7 +23,7 @@ test('la ficha real tiene precio, fecha, temario y asunto correcto', async ({ pa
   await page.locator('#curso-message').fill('¿Habrá cupo?');
   await page.getByRole('button', { name: 'Enviar consulta por correo' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Tu consulta se envió' })).toBeVisible();
-  expect(calls[0].template_params.service).toBe('[Próxima edición] Automatización con n8n e IA');
+  expect(calls[0].subject).toBe('[Próxima edición] Automatización con n8n e IA');
 });
 
 test('la analítica emite solo identificadores públicos', async ({ page }) => {

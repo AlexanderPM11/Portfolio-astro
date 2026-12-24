@@ -1,24 +1,21 @@
 import type { Page, Route } from '@playwright/test';
 
-export type EmailJsCall = {
-  service_id: string;
-  template_id: string;
-  user_id: string;
-  template_params: { name: string; email: string; message: string; service: string };
-};
+export type InquiryCall = { name: string; email: string; subject: string; message: string };
 
 export type Mode = 'ok' | 'fail' | 'slow';
 
-// Blocks every external service and records what would have been sent through EmailJS.
+// Blocks every external service and records what would have been posted to the site's own
+// mail endpoint. Nothing reaches the real SMTP server.
 export async function stubExternals(page: Page, state: { mode: Mode } = { mode: 'ok' }) {
-  const calls: EmailJsCall[] = [];
+  const calls: InquiryCall[] = [];
   await page.addInitScript(() => localStorage.setItem('visitor_notified_timestamp', String(Date.now())));
   await page.route(/embed\.tawk\.to|ipapi\.co|ipwho\.is/, (route) => route.abort());
-  await page.route('https://api.emailjs.com/api/v1.0/email/send', async (route: Route) => {
+  await page.route('**/api/visit', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }));
+  await page.route('**/api/inquiries', async (route: Route) => {
     calls.push(route.request().postDataJSON());
     if (state.mode === 'slow') await new Promise((resolve) => setTimeout(resolve, 800));
-    if (state.mode === 'fail') return route.fulfill({ status: 500, contentType: 'text/plain', body: 'error' });
-    return route.fulfill({ status: 200, contentType: 'text/plain', body: 'OK' });
+    if (state.mode === 'fail') return route.fulfill({ status: 502, contentType: 'application/json', body: '{"error":"fail"}' });
+    return route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
   });
   return { calls, state };
 }

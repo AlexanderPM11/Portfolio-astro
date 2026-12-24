@@ -113,14 +113,14 @@ test.describe('ficha de curso', () => {
     await expect(page.getByRole('status').filter({ hasText: 'Tu consulta se envió. Te responderé por correo' })).toBeVisible();
 
     expect(calls).toHaveLength(1);
-    const params = calls[0].template_params;
-    expect(params.service).toBe('[Curso] Backend con C# y .NET desde cero');
+    const params = calls[0];
+    expect(params.subject).toBe('[Curso] Backend con C# y .NET desde cero');
     expect(params.email).toBe('ana@example.com');
     expect(params.name).toBe('Ana Pérez');
     expect(params.message).toContain(`Origen: https://apolanco.com/cursos/${FIXTURE.available.slug}\n`);
     expect(params.message).toContain('Curso: Backend con C# y .NET desde cero');
     expect(params.message).toContain('Hola, ¿cómo es el temario?');
-    expect(Object.keys(params).sort()).toEqual(['email', 'message', 'name', 'service']);
+    expect(Object.keys(params).sort()).toEqual(['email', 'message', 'name', 'subject']);
   });
 
   test('próxima edición y cerrado', async ({ page }) => {
@@ -131,7 +131,7 @@ test.describe('ficha de curso', () => {
     await fillForm(page, 'curso');
     await page.getByRole('button', { name: 'Enviar consulta por correo' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Tu consulta se envió' })).toBeVisible();
-    expect(calls[0].template_params.service).toBe('[Próxima edición] Automatización con n8n e IA');
+    expect(calls[0].subject).toBe('[Próxima edición] Automatización con n8n e IA');
 
     await page.goto(`/cursos/${FIXTURE.closed.slug}`);
     await expect(page.getByRole('link', { name: 'Preguntar por alternativas' })).toBeVisible();
@@ -165,7 +165,7 @@ test.describe('ficha de curso', () => {
   });
 });
 
-test.describe('envío por EmailJS', () => {
+test.describe('envío por correo', () => {
   test('doble clic envía una sola vez', async ({ page }) => {
     const { calls } = await stubExternals(page, { mode: 'slow' });
     await page.goto(`/cursos/${FIXTURE.available.slug}`);
@@ -227,8 +227,8 @@ test.describe('envío por EmailJS', () => {
     await subject.fill('[Contacto] Otra cosa');
     await page.getByRole('button', { name: 'Enviar consulta por correo' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Tu consulta se envió' })).toBeVisible();
-    expect(calls[0].template_params.service).toBe('[Contacto] Otra cosa');
-    expect(calls[0].template_params.message).toContain('Origen: https://apolanco.com\n');
+    expect(calls[0].subject).toBe('[Contacto] Otra cosa');
+    expect(calls[0].message).toContain('Origen: https://apolanco.com\n');
     await expect(subject).toHaveValue('[Contacto] Consulta general');
   });
 });
@@ -262,9 +262,9 @@ test.describe('/consultoria', () => {
     await fillForm(page, 'consultoria');
     await page.getByRole('button', { name: 'Enviar consulta por correo' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Tu consulta se envió' })).toBeVisible();
-    expect(calls[0].template_params.service).toBe('[Mentoría] Revisión de código');
-    expect(calls[0].template_params.message).toContain('Especialidad: Mentoría técnica');
-    expect(calls[0].template_params.message).toContain('Origen: https://apolanco.com/consultoria\n');
+    expect(calls[0].subject).toBe('[Mentoría] Revisión de código');
+    expect(calls[0].message).toContain('Especialidad: Mentoría técnica');
+    expect(calls[0].message).toContain('Origen: https://apolanco.com/consultoria\n');
   });
 
   test('sin tema elegido el envío pide elegir uno', async ({ page }) => {
@@ -277,7 +277,7 @@ test.describe('/consultoria', () => {
     await page.locator('input[name="area"][value="automatizacion"]').check({ force: true });
     await page.getByRole('button', { name: 'Enviar consulta por correo' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Tu consulta se envió' })).toBeVisible();
-    expect(calls[0].template_params.service).toBe('[Consultoría] Automatización e IA');
+    expect(calls[0].subject).toBe('[Consultoría] Automatización e IA');
   });
 });
 

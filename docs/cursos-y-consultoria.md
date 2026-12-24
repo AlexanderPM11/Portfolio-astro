@@ -11,25 +11,34 @@ Guía corta para el envío de consultas, los cursos y la analítica. El alcance 
 | `/consultoria` | Selector de áreas (`?area=automatizacion\|backend\|frontend\|mentoria\|otra`) y formulario |
 | `/chat` | Asistente de IA (independiente); enlaza a `/consultoria` sin enviar la conversación |
 
-## Envío de consultas
+## Envío de consultas (SMTP)
 
-`src/util/sendMessage.ts` decide el transporte:
+El navegador no habla con ningún proveedor de correo: envía un `POST` JSON a los endpoints del propio sitio y el **servidor** manda el correo por SMTP (nodemailer). EmailJS ya no se usa.
 
-1. Si existe `PUBLIC_INQUIRY_API_URL`, hace un `POST` JSON a ese endpoint (el manejador propio en ASP.NET Core).
-2. Si no, usa EmailJS como hasta ahora.
+| Endpoint | Para qué | Límite |
+| --- | --- | --- |
+| `POST /api/inquiries` | Consultas de cursos, consultoría y contacto | 5 por visitante cada 10 min |
+| `POST /api/visit` | Aviso de visita al dueño | 3 por visitante por hora |
 
-Contrato del endpoint propio:
+`/api/inquiries` recibe `{ name, email, subject, message }`, vuelve a validar todo en el servidor (longitudes, correo válido, sin saltos de línea en `email`, `subject` ni `name`), rechaza orígenes de otro sitio y envía el correo a `ADMIN_EMAILS` con **Reply-To = correo del visitante** y `subject` como asunto (por ejemplo `[Curso] Backend con C# y .NET desde cero`). El cuerpo trae nombre, correo de respuesta y el mensaje, que ya incluye motivo, curso o especialidad y la URL canónica de origen sin parámetros. Los registros del servidor nunca incluyen el contenido ni las credenciales.
 
-```http
-POST {PUBLIC_INQUIRY_API_URL}
-Content-Type: application/json
+### Variables de entorno (solo servidor)
 
-{ "name": "...", "email": "...", "subject": "[Curso] Backend con C# y .NET desde cero", "message": "Motivo: ...\nCurso: ...\nOrigen: https://apolanco.com/cursos/...\n\nMensaje:\n..." }
+```
+ADMIN_EMAILS=quien-recibe@dominio.com        # varios, separados por coma
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587                                # 587 = STARTTLS
+SMTP_USERNAME=...
+SMTP_PASSWORD=...                            # contraseña de aplicación
+SMTP_FROM_ADDRESS=...
+SMTP_FROM_NAME=Alexander Polanco
+SMTP_USE_SSL=false                           # true solo para el puerto 465
 ```
 
-Cualquier respuesta 2xx se toma como «aceptada». El servidor debe validar de nuevo todos los campos, rechazar saltos de línea en `email` y `subject`, limitar longitudes y fijar él mismo el destinatario; el `email` del visitante va solo como Reply-To. Si el endpoint está en otro dominio, necesita CORS para `https://apolanco.com`.
-
-Con EmailJS, la plantilla de contacto debe usar `{{service}}` como asunto, `{{email}}` como Reply-To y mostrar `{{name}}`, `{{email}}` y `{{message}}`. La plantilla de avisos de visita no cambia.
+- **Desarrollo local:** van en `.env.local`, que está en `.gitignore`. Nunca en `.env` (ese archivo está versionado) ni en variables `PUBLIC_*` (llegan al navegador).
+- **Producción:** `docker-compose.yml` las toma del `.env` del servidor, junto a `N8N_WEBHOOK_URL`. Agrégalas allí antes de desplegar; sin ellas los endpoints responden 503 y el formulario muestra el error con la dirección y el enlace `mailto:` como alternativa.
+- Si falta alguna variable, el sistema no intenta un envío a medias.
+- Con Gmail hace falta una **contraseña de aplicación** (cuenta con verificación en dos pasos), no la contraseña normal.
 
 ## Cursos
 
@@ -58,6 +67,6 @@ Si no hay ninguno configurado, no sale nada de la página.
 
 ## Pruebas
 
-- `npm run test:unit`: lógica pura (asuntos, validación, mailto, filtros, analítica, transporte propio).
-- `npm run test:cursos`: tres ejecuciones de Playwright, una por servidor de desarrollo (no pueden coincidir porque comparten módulos generados): cursos de prueba (`tests/fixtures/courses`), catálogo vacío (`tests/fixtures/empty`) y contenido real. EmailJS, Tawk.to y los servicios de ubicación se interceptan; no se envía nada real. `COURSE_CONTENT_DIR` y `ASTRO_CACHE_DIR` solo sirven para estas pruebas.
+- `npm run test:unit`: lógica pura (asuntos, validación, mailto, filtros, analítica, correo SMTP).
+- `npm run test:cursos`: tres ejecuciones de Playwright, una por servidor de desarrollo (no pueden coincidir porque comparten módulos generados): cursos de prueba (`tests/fixtures/courses`), catálogo vacío (`tests/fixtures/empty`) y contenido real. Los endpoints de correo, Tawk.to y los servicios de ubicación se interceptan; no se envía nada real. `COURSE_CONTENT_DIR` y `ASTRO_CACHE_DIR` solo sirven para estas pruebas.
 - Las capturas (1440, 390 y 320 px) se regeneran en `docs/capturas/`.
