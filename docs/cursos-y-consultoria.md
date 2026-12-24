@@ -13,7 +13,7 @@ Guía corta para el envío de consultas, los cursos y la analítica. El alcance 
 
 ## Envío de consultas (SMTP)
 
-El navegador no habla con ningún proveedor de correo: envía un `POST` JSON a los endpoints del propio sitio y el **servidor** manda el correo por SMTP (nodemailer). EmailJS ya no se usa.
+El navegador no habla con ningún proveedor de correo: envía un `POST` JSON a los endpoints del propio sitio y el **servidor** manda el correo por SMTP (nodemailer). Plantilla completa del `.env` de producción: `.env.production.example`.
 
 | Endpoint | Para qué | Límite |
 | --- | --- | --- |
