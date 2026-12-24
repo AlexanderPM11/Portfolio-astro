@@ -1,0 +1,17 @@
+{
+  "title": "APIs REST con ASP.NET Core",
+  "summary": "Borrador: diseñar, documentar y probar APIs REST con ASP.NET Core.",
+  "area": "backend",
+  "level": "intermedio",
+  "mode": "autoguiado",
+  "outcome": "Borrador: diseñar una API REST con rutas claras, validación, manejo de errores y pruebas.",
+  "audience": "Borrador: quienes ya conocen C# y quieren llevar una API a un nivel profesional.",
+  "requirements": ["Conocimientos básicos de C#", "Nociones de bases de datos relacionales"],
+  "syllabus": [
+    { "title": "Diseño de recursos y rutas", "topics": ["Verbos y códigos de estado", "Versionado"] },
+    { "title": "Validación y errores", "topics": ["Modelos y validación", "Respuestas de error consistentes"] },
+    { "title": "Seguridad básica", "topics": ["Autenticación", "Autorización por rol"] },
+    { "title": "Pruebas y documentación", "topics": ["Pruebas de integración", "OpenAPI"] }
+  ],
+  "status": "draft"
+}

@@ -1,0 +1,17 @@
+{
+  "title": "Backend con C# y .NET desde cero",
+  "summary": "Borrador: una ruta para pasar de los primeros programas en C# a una API que guarda datos en una base de datos.",
+  "area": "backend",
+  "level": "basico",
+  "mode": "autoguiado",
+  "outcome": "Borrador: construir una API sencilla en C# y .NET que valida datos y los guarda en una base de datos.",
+  "audience": "Borrador: personas que empiezan en programación o vienen de otro lenguaje y quieren trabajar del lado del servidor.",
+  "requirements": ["Una computadora con acceso a internet", "No se necesita experiencia previa en C#"],
+  "syllabus": [
+    { "title": "Fundamentos de C#", "topics": ["Variables y tipos", "Condicionales y ciclos", "Métodos y clases"] },
+    { "title": "Primera API con ASP.NET Core", "topics": ["Rutas y controladores", "Validación de datos"] },
+    { "title": "Datos con SQL", "topics": ["Tablas y relaciones", "Entity Framework Core"] },
+    { "title": "Publicar y mantener", "topics": ["Pruebas básicas", "Despliegue con Docker"] }
+  ],
+  "status": "draft"
+}
