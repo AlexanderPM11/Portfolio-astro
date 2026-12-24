@@ -14,6 +14,9 @@ services:
     environment:
       - NODE_ENV=production
       - DATA_DIR=/app/data
+      # First admin of the course portal, created on startup (see .env.production.example).
+      - PORTAL_ADMIN_EMAIL=${PORTAL_ADMIN_EMAIL}
+      - PORTAL_ADMIN_PASSWORD=${PORTAL_ADMIN_PASSWORD}
       - N8N_WEBHOOK_URL=${N8N_WEBHOOK_URL}
       # SMTP for the inquiry form and the visit notice. Values come from the .env on the server.
       - ADMIN_EMAILS=${ADMIN_EMAILS}

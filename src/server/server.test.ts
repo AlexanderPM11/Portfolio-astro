@@ -10,6 +10,7 @@ import {
   hashPassword,
   parseLogin,
   parseRegistration,
+  seedAdmin,
   verifyPassword,
 } from './auth.ts';
 import {
@@ -144,4 +145,23 @@ test('uploads: allowlist by extension and magic bytes, size, safe names', () => 
   assert.equal(checkUpload('vacio.png', new Uint8Array(), 'cover'), null);
   assert.equal(safeName('..\\..\\etc/passwd'), 'passwd');
   assert.equal(safeName('a"b\r\nc.pdf'), 'a_b_c.pdf');
+});
+
+test('seedAdmin: creates the admin from env, is idempotent, never resets a password, blocks takeover', async () => {
+  const db = fresh();
+  const env = { PORTAL_ADMIN_EMAIL: 'Dueno@Example.com', PORTAL_ADMIN_PASSWORD: 'clave-del-dueno-1' };
+  assert.equal(seedAdmin(db, {}), 'skipped');
+  assert.equal(seedAdmin(db, { ...env, PORTAL_ADMIN_PASSWORD: 'corta' }), 'skipped');
+  assert.equal(seedAdmin(db, env), 'created');
+  const admin = await authenticate(db, 'dueno@example.com', 'clave-del-dueno-1');
+  assert.equal(admin?.role, 'admin');
+  assert.equal(seedAdmin(db, { ...env, PORTAL_ADMIN_PASSWORD: 'otra-clave-nueva-2' }), 'unchanged');
+  assert.ok(await authenticate(db, 'dueno@example.com', 'clave-del-dueno-1'), 'password is kept');
+  // Nobody can register the owner's email afterwards.
+  assert.equal(await createUser(db, parseRegistration({ name: 'Intruso', email: 'dueno@example.com', password: 'clave-intruso-123' })!), null);
+  // An existing student with that email is promoted.
+  const other = fresh();
+  await createUser(other, parseRegistration({ name: 'Ana', email: 'ana@example.com', password: 'una-clave-larga-1' })!);
+  assert.equal(seedAdmin(other, { PORTAL_ADMIN_EMAIL: 'ana@example.com' }), 'promoted');
+  assert.equal((await authenticate(other, 'ana@example.com', 'una-clave-larga-1'))?.role, 'admin');
 });

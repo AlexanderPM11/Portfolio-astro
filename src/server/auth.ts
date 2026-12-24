@@ -1,4 +1,4 @@
-import { createHash, randomBytes, scrypt as scryptCb, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, scrypt as scryptCb, scryptSync, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import type { DatabaseSync } from 'node:sqlite';
 
@@ -105,6 +105,33 @@ export const createUser = async (
   } catch {
     return null; // lost a race on the UNIQUE email
   }
+};
+
+// Bootstrap admin from the environment (PORTAL_ADMIN_EMAIL + PORTAL_ADMIN_PASSWORD), run when the DB opens.
+// Creates the account when missing and makes sure it is an admin; never resets the password of an existing one.
+// Because it exists before anyone can register, nobody else can take that email.
+export const seedAdmin = (
+  db: DatabaseSync,
+  env: Record<string, string | undefined>,
+): 'created' | 'promoted' | 'unchanged' | 'skipped' => {
+  const email = (env.PORTAL_ADMIN_EMAIL ?? '').trim().toLowerCase();
+  const password = env.PORTAL_ADMIN_PASSWORD ?? '';
+  if (!email) return 'skipped';
+  const existing = findUserByEmail(db, email);
+  if (existing) {
+    if (existing.role === 'admin') return 'unchanged';
+    db.prepare("UPDATE users SET role = 'admin' WHERE id = ?").run(existing.id);
+    return 'promoted';
+  }
+  if (!EMAIL.test(email) || password.length < 10 || password.length > 128) return 'skipped';
+  const salt = randomBytes(16);
+  const hash = scryptSync(password, salt, 64);
+  db.prepare("INSERT INTO users (email, name, password_hash, role) VALUES (?, ?, ?, 'admin')").run(
+    email,
+    'Administrador',
+    `scrypt$${salt.toString('base64')}$${hash.toString('base64')}`,
+  );
+  return 'created';
 };
 
 // Compared against when the user does not exist, so timing does not reveal registered emails.

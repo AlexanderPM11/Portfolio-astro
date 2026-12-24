@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
+import { seedAdmin } from './auth.ts';
 
 // SQLite through node:sqlite (Node 22.13+). One file on a persistent volume.
 const MIGRATIONS: string[] = [
@@ -83,6 +84,11 @@ export const getDb = (): DatabaseSync => {
   if (!shared) {
     fs.mkdirSync(dataDir(), { recursive: true });
     shared = openDb(path.join(dataDir(), 'portfolio.db'));
+    try {
+      seedAdmin(shared, { ...import.meta.env, ...process.env });
+    } catch (error) {
+      console.error('Portal: no se pudo preparar el administrador:', (error as Error).message);
+    }
   }
   return shared;
 };
