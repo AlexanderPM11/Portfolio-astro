@@ -2,6 +2,7 @@
 import { ArrowLeft, ExternalLink, PlayCircle } from "lucide-astro";
 import Layout from "../../layouts/Layout.astro";
 import InquiryForm from "../../components/inquiry/InquiryForm.astro";
+import BetaBadge from "../../components/cursos/BetaBadge.astro";
 import { getPublishedCourses } from "../../services/courses";
 import { SITE_URL, canonicalFor } from "../../data/site";
 import {
@@ -63,6 +64,7 @@ const button =
         Todos los cursos
       </a>
 
+      <BetaBadge />
       <h1 class="mt-4 text-4xl font-black tracking-tight sm:text-5xl">{data.title}</h1>
       <p class="mt-5 text-lg leading-8 text-slate-300">{data.summary}</p>
 

@@ -8,6 +8,12 @@ const CV = {
 } as const;
 const AREA_OF = { '/': 'backend', '/frontend': 'frontend', '/automatizacion': 'automatizacion' } as const;
 
+// Picks an option in the custom searchable select.
+const pick = async (page: import('@playwright/test').Page, label: string, option: string) => {
+  await page.getByRole('button', { name: new RegExp(`^${label}`) }).click();
+  await page.getByRole('option', { name: option }).click();
+};
+
 const fillForm = async (page: import('@playwright/test').Page, formId: string) => {
   await page.locator(`#${formId}-name`).fill('Ana Pérez');
   await page.locator(`#${formId}-email`).fill('ana@example.com');
@@ -63,12 +69,60 @@ test.describe('catálogo', () => {
     await expect(page.getByText(FIXTURE.draftTitle)).toHaveCount(0);
     expect(await page.content()).not.toContain(FIXTURE.draftTitle);
 
-    await page.getByLabel('Área').selectOption('automatizacion');
+    await pick(page, 'Área', 'Automatización e IA');
     await expect(page.locator('[data-course]:visible')).toHaveCount(1);
-    await page.getByLabel('Nivel').selectOption('avanzado');
+    await pick(page, 'Nivel', 'Avanzado');
     await expect(page.getByText('Ningún curso coincide con esos filtros.')).toBeVisible();
     await page.getByRole('button', { name: 'Restablecer filtros' }).last().click();
     await expect(page.locator('[data-course]:visible')).toHaveCount(3);
+  });
+
+  test('el select personalizado busca sin acentos, se usa con teclado y muestra el valor', async ({ page }) => {
+    await stubExternals(page);
+    await page.goto('/cursos');
+    const trigger = page.getByRole('button', { name: /^Área/ });
+    await expect(trigger).toContainText('Todas');
+    await trigger.click();
+    const search = page.getByRole('combobox', { name: 'Buscar en área' });
+    await expect(search).toBeFocused();
+    await expect(page.getByRole('option')).toHaveCount(3); // Todas + Automatización e IA + Backend
+
+    // Search ignores accents and case.
+    await search.fill('AUTOMATIZ');
+    await expect(page.getByRole('option', { name: 'Automatización e IA' })).toBeVisible();
+    await expect(page.getByRole('option', { name: 'Backend' })).toBeHidden();
+    await search.fill('zzz');
+    await expect(page.locator('[data-ss-empty]:visible')).toHaveText('Sin resultados');
+
+    // Keyboard: type, arrow, Enter selects and returns focus to the trigger.
+    await search.fill('');
+    await search.press('ArrowDown');
+    await search.press('ArrowDown');
+    await search.press('Enter');
+    await expect(trigger).toContainText('Backend');
+    await expect(trigger).toBeFocused();
+    await expect(page.locator('[data-course]:visible')).toHaveCount(2);
+    await expect(page).toHaveURL(/area=backend/);
+
+    // Escape closes without changing the value.
+    await trigger.click();
+    await page.keyboard.press('Escape');
+    await expect(search).toBeHidden();
+    await expect(trigger).toContainText('Backend');
+
+    // Reset brings the control back to "Todas".
+    await page.getByRole('button', { name: 'Restablecer filtros' }).first().click();
+    await expect(trigger).toContainText('Todas');
+    await expect(page.locator('[data-course]:visible')).toHaveCount(3);
+  });
+
+  test('la etiqueta Beta avisa que el portal viene más adelante', async ({ page }) => {
+    await stubExternals(page);
+    await page.goto('/cursos');
+    await expect(page.getByText('Beta · En construcción')).toBeVisible();
+    await expect(page.getByText('El portal de cursos (cuentas, aula y panel) viene más adelante')).toBeVisible();
+    await page.goto(`/cursos/${FIXTURE.available.slug}`);
+    await expect(page.getByText('Beta · En construcción')).toBeVisible();
   });
 
   test('parámetros no válidos se ignoran', async ({ page }) => {

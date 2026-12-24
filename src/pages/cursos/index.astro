@@ -2,6 +2,8 @@
 import Layout from "../../layouts/Layout.astro";
 import CourseCard from "../../components/cursos/CourseCard.astro";
 import InquiryForm from "../../components/inquiry/InquiryForm.astro";
+import SearchSelect from "../../components/common/SearchSelect.astro";
+import BetaBadge from "../../components/cursos/BetaBadge.astro";
 import { getPublishedCourses } from "../../services/courses";
 import { canonicalFor } from "../../data/site";
 import { areaLabels, filterOptions, levelLabels } from "../../util/courses";
@@ -9,8 +11,6 @@ import { areaLabels, filterOptions, levelLabels } from "../../util/courses";
 const courses = await getPublishedCourses();
 const filters = filterOptions(courses);
 const empty = courses.length === 0;
-const selectClass =
-  "min-h-11 rounded-xl border border-white/15 bg-slate-900 px-3 text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500";
 ---
 
 <Layout
@@ -21,6 +21,7 @@ const selectClass =
   <section class="bg-[#080b12] px-6 pb-24 pt-32 text-white lg:px-10">
     <div class="mx-auto max-w-7xl">
       <p class="text-sm font-semibold uppercase tracking-[0.28em] text-orange-300">Cursos</p>
+      <BetaBadge />
       <h1 class="mt-3 max-w-3xl text-4xl font-black tracking-tight sm:text-5xl">
         Aprende {" "}<span class="text-orange-400">paso a paso</span>
       </h1>
@@ -39,26 +40,22 @@ const selectClass =
               aria-label="Filtrar cursos"
             >
               {filters.areas.length > 1 && (
-                <label class="text-sm text-gray-300">
-                  <span class="mb-1 block font-medium">Área</span>
-                  <select name="area" class={selectClass}>
-                    <option value="">Todas</option>
-                    {filters.areas.map((area) => (
-                      <option value={area}>{areaLabels[area]}</option>
-                    ))}
-                  </select>
-                </label>
+                <SearchSelect
+                  name="area"
+                  label="Área"
+                  allLabel="Todas"
+                  options={filters.areas
+                    .map((area) => ({ value: area, label: areaLabels[area] }))
+                    .sort((a, b) => a.label.localeCompare(b.label, "es"))}
+                />
               )}
               {filters.levels.length > 1 && (
-                <label class="text-sm text-gray-300">
-                  <span class="mb-1 block font-medium">Nivel</span>
-                  <select name="level" class={selectClass}>
-                    <option value="">Todos</option>
-                    {filters.levels.map((level) => (
-                      <option value={level}>{levelLabels[level]}</option>
-                    ))}
-                  </select>
-                </label>
+                <SearchSelect
+                  name="level"
+                  label="Nivel"
+                  allLabel="Todos"
+                  options={filters.levels.map((level) => ({ value: level, label: levelLabels[level] }))}
+                />
               )}
               <button
                 type="reset"
@@ -151,12 +148,17 @@ const selectClass =
     if (areaSelect) areaSelect.value = parseOption(params.get("area"), options(areaSelect)) ?? "";
     if (levelSelect) levelSelect.value = parseOption(params.get("level"), options(levelSelect)) ?? "";
 
+    // Refresh the custom controls (non-bubbling: no URL rewrite yet).
+    areaSelect?.dispatchEvent(new Event("change"));
+    levelSelect?.dispatchEvent(new Event("change"));
+
     bar.hidden = false;
     bar.addEventListener("change", () => apply(true));
-    bar.addEventListener("reset", () => queueMicrotask(() => apply(true)));
+    // The browser resets the fields after this event: apply the filters on the next task.
+    bar.addEventListener("reset", () => setTimeout(() => apply(true), 0));
     document.querySelector("[data-course-reset]")?.addEventListener("click", () => {
       bar.reset();
-      areaSelect?.focus();
+      document.querySelector<HTMLElement>("[data-ss-trigger]")?.focus();
     });
     apply(false);
   }

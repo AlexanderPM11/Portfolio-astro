@@ -1,0 +1,80 @@
+---
+import { Check, ChevronDown, Search } from "lucide-astro";
+
+interface Props {
+  name: string;
+  label: string;
+  /** Text of the "no filter" option, with an empty value. */
+  allLabel: string;
+  options: { value: string; label: string }[];
+}
+
+const { name, label, allLabel, options } = Astro.props;
+const all = [{ value: "", label: allLabel }, ...options];
+---
+
+<div data-search-select class="relative">
+  <span id={`${name}-label`} class="mb-1 block text-sm font-medium text-gray-300">{label}</span>
+
+  <!-- Source of truth for the form; the custom control below drives it. -->
+  <select name={name} class="sr-only" tabindex="-1" aria-hidden="true">
+    {all.map((option) => <option value={option.value}>{option.label}</option>)}
+  </select>
+
+  <button
+    type="button"
+    data-ss-trigger
+    aria-haspopup="listbox"
+    aria-expanded="false"
+    aria-labelledby={`${name}-label ${name}-value`}
+    class="flex min-h-11 w-56 items-center justify-between gap-3 rounded-xl border border-white/15 bg-slate-900 px-4 text-left text-sm text-white transition hover:border-orange-400/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 aria-expanded:border-orange-400"
+  >
+    <span id={`${name}-value`} data-ss-value class="truncate">{allLabel}</span>
+    <ChevronDown class="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
+  </button>
+
+  <div
+    data-ss-panel
+    hidden
+    class="absolute left-0 z-[60] mt-2 w-72 max-w-[85vw] rounded-2xl border border-white/15 bg-slate-900 p-2 shadow-2xl shadow-black/60"
+  >
+    <div class="relative">
+      <Search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden="true" />
+      <input
+        type="text"
+        data-ss-search
+        role="combobox"
+        aria-expanded="true"
+        aria-controls={`${name}-list`}
+        aria-autocomplete="list"
+        aria-label={`Buscar en ${label.toLowerCase()}`}
+        autocomplete="off"
+        placeholder="Buscar…"
+        class="min-h-11 w-full rounded-xl border border-white/10 bg-white/5 pl-9 pr-3 text-sm text-white placeholder-gray-400 focus:border-orange-400 focus:outline-none focus:ring-2 focus:ring-orange-500/40"
+      />
+    </div>
+    <ul id={`${name}-list`} role="listbox" aria-labelledby={`${name}-label`} class="mt-2 max-h-60 overflow-auto">
+      {
+        all.map((option, index) => (
+          <li
+            id={`${name}-option-${index}`}
+            role="option"
+            aria-selected="false"
+            data-value={option.value}
+            data-label={option.label}
+            class="group flex min-h-10 cursor-pointer items-center justify-between gap-2 rounded-lg px-3 text-sm text-gray-200 data-active:bg-white/10 aria-selected:font-semibold aria-selected:text-orange-300"
+          >
+            <span>{option.label}</span>
+            <Check class="hidden h-4 w-4 group-aria-selected:block" aria-hidden="true" />
+          </li>
+        ))
+      }
+    </ul>
+    <p data-ss-empty hidden class="px-3 py-3 text-sm text-gray-400">Sin resultados</p>
+  </div>
+</div>
+
+<script>
+  import { initSearchSelects } from "../../util/searchSelect";
+  initSearchSelects();
+</script>
