@@ -1,29 +1,34 @@
-version: "3.9"
-
+# Para un servicio de tipo "Compose" en Dokploy (o `docker compose up -d --build` en cualquier servidor).
+# Todo lo que no es secreto va fijo aqui. Los secretos se ponen en las variables de entorno del
+# servicio (pestana Environment de Dokploy o un archivo .env junto a este): ver .env.production.example.
 services:
   astro_app:
     build: .
-    container_name: astro_app
-    ports:
-      - "8080:3000"
+    restart: unless-stopped
+    # Dokploy enruta el dominio al puerto 3000 del contenedor; sin ports no choca con otros servicios.
+    expose:
+      - "3000"
     volumes:
-      - .:/app
-      - /app/node_modules
-      # Accounts, courses and uploaded files (SQLite + uploads). Back this folder up.
-      - ./data:/app/data
+      # Cuentas, cursos y archivos subidos (SQLite + uploads). Volumen con nombre: sobrevive a los redespliegues.
+      - portfolio_data:/app/data
     environment:
-      - NODE_ENV=production
-      - DATA_DIR=/app/data
-      # First admin of the course portal, created on startup (see .env.production.example).
-      - PORTAL_ADMIN_EMAIL=${PORTAL_ADMIN_EMAIL}
-      - PORTAL_ADMIN_PASSWORD=${PORTAL_ADMIN_PASSWORD}
-      - N8N_WEBHOOK_URL=${N8N_WEBHOOK_URL}
-      # SMTP for the inquiry form and the visit notice. Values come from the .env on the server.
-      - ADMIN_EMAILS=${ADMIN_EMAILS}
-      - SMTP_HOST=${SMTP_HOST}
-      - SMTP_PORT=${SMTP_PORT}
-      - SMTP_USERNAME=${SMTP_USERNAME}
-      - SMTP_PASSWORD=${SMTP_PASSWORD}
-      - SMTP_FROM_ADDRESS=${SMTP_FROM_ADDRESS}
-      - SMTP_FROM_NAME=${SMTP_FROM_NAME}
-      - SMTP_USE_SSL=${SMTP_USE_SSL}
+      NODE_ENV: production
+      DATA_DIR: /app/data
+
+      # --- Fijos (no son secretos); se pueden sobrescribir desde el entorno ---
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-alexanderrpolanco11@gmail.com}
+      PORTAL_ADMIN_EMAIL: ${PORTAL_ADMIN_EMAIL:-alexanderrpolanco11@gmail.com}
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USE_SSL: ${SMTP_USE_SSL:-false}
+      SMTP_USERNAME: ${SMTP_USERNAME:-alexanderrpolanco11@gmail.com}
+      SMTP_FROM_ADDRESS: ${SMTP_FROM_ADDRESS:-alexanderrpolanco11@gmail.com}
+      SMTP_FROM_NAME: ${SMTP_FROM_NAME:-Alexander Polanco}
+
+      # --- Secretos: SOLO desde el entorno, nunca en este archivo ---
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      PORTAL_ADMIN_PASSWORD: ${PORTAL_ADMIN_PASSWORD:-}
+      N8N_WEBHOOK_URL: ${N8N_WEBHOOK_URL:-}
+
+volumes:
+  portfolio_data:
