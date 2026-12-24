@@ -115,3 +115,9 @@ export const roles = {
 } as const;
 
 export const rolePath = (id: RoleId) => (id === DEFAULT_ROLE ? '/' : `/${id}`);
+
+// Home of the profile the current path belongs to; any other path falls back to the default home.
+export const homeFor = (pathname: string) => {
+  const id = pathname.replaceAll('/', '') as RoleId;
+  return id in roles ? rolePath(id) : '/';
+};

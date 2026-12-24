@@ -1,11 +1,35 @@
 ---
-import { Youtube, Instagram, Facebook, Menu, X } from "lucide-astro";
+import { Youtube, Instagram, Facebook, Menu, X, MessageCircle } from "lucide-astro";
 import Logo from "../assets/img/Logo.png";
 import Button from "./common/Button.astro";
-import { roles, rolePath, type RoleId } from "../data/roles";
+import { homeFor } from "../data/roles";
 
-const current = Astro.url.pathname.replaceAll("/", "") as RoleId;
-const home = current in roles ? rolePath(current) : "/";
+const pathname = Astro.url.pathname.replace(/\/+$/, "") || "/";
+const home = homeFor(pathname);
+
+// "match" links are whole pages (active on their detail pages too); "target" links are sections of the home.
+const onPath = (match: string) => pathname === match || pathname.startsWith(`${match}/`);
+const main = [
+  { label: "Inicio", href: home, target: "#hero" },
+  { label: "Proyectos", href: `${home}#projects`, target: "#projects" },
+  { label: "Cursos", href: "/cursos", match: "/cursos" },
+  { label: "Consultoría", href: "/consultoria", match: "/consultoria" },
+  { label: "Sobre mí", href: `${home}#about`, target: "#about" },
+  { label: "Blog", href: "/blog", match: "/blog" },
+  { label: "Contacto", href: `${home}#contact`, target: "#contact" },
+].map((item) => ({ ...item, current: item.match ? onPath(item.match) : false }));
+
+const secondary = [
+  { label: "Habilidades", href: `${home}#skills`, target: "#skills" },
+  { label: "Aportes", href: `${home}#focus`, target: "#focus" },
+  { label: "Flujo", href: `${home}#process`, target: "#process" },
+];
+
+const socials = [
+  { name: "Instagram", href: "https://www.instagram.com/alexanderpolanco_dev/", icon: Instagram, hover: "hover:text-pink-500" },
+  { name: "Facebook", href: "https://www.facebook.com/profile.php?id=61583919554085", icon: Facebook, hover: "hover:text-blue-500" },
+  { name: "YouTube", href: "https://www.youtube.com/@AlexanderDev-pm", icon: Youtube, hover: "hover:text-red-500" },
+];
 ---
 
 <header
@@ -23,58 +47,47 @@ const home = current in roles ? rolePath(current) : "/";
       </a>
     </div>
 
-    <!-- Navegación Desktop -->
-    <nav class="hidden lg:flex flex-1 justify-center items-center space-x-8">
-      <a href={home} class="nav-link" data-target="#hero">Inicio</a>
-      <a href={`${home}#projects`} class="nav-link" data-target="#projects">Proyectos</a
-      >
-      <a href={`${home}#skills`} class="nav-link" data-target="#skills">Habilidades</a>
-      <a href={`${home}#focus`} class="nav-link" data-target="#focus">Aportes</a
-      >
-      <a href={`${home}#about`} class="nav-link" data-target="#about">Sobre mí</a>
-      <a href={`${home}#process`} class="nav-link" data-target="#process">Flujo</a>
-      <a href={`${home}#contact`} class="nav-link" data-target="#contact">Contacto</a>
-      <a href="/blog" class="nav-link">Blog</a>
+    <!-- Navegación Desktop: con siete enlaces el menú móvil empieza antes (xl) -->
+    <nav aria-label="Principal" class="hidden xl:flex flex-1 justify-center items-center gap-x-6 2xl:gap-x-8">
+      {
+        main.map((item) => (
+          <a
+            href={item.href}
+            class:list={["nav-link", { active: item.current }]}
+            data-target={item.target}
+            aria-current={item.current ? "page" : undefined}
+          >
+            {item.label}
+          </a>
+        ))
+      }
     </nav>
 
-    <div class="hidden lg:flex items-center space-x-4">
-      <Button
-        variant="secondary"
-        href="https://www.instagram.com/alexanderpolanco_dev/"
-        target="_blank"
-        icon={Instagram}
-        class="!hover:bg-white/75 hover:text-pink-500"
-        iconPosition="left"
-      >
-        Instagram
-      </Button>
-      <Button
-        variant="secondary"
-        href="https://www.facebook.com/profile.php?id=61583919554085"
-        target="_blank"
-        icon={Facebook}
-        class="!hover:bg-white/75 hover:text-blue-500"
-        iconPosition="left"
-      >
-        Facebook
-      </Button>
-      <Button
-        variant="secondary"
-        href="https://www.youtube.com/@AlexanderDev-pm"
-        target="_blank"
-        icon={Youtube}
-        class="!hover:bg-white/75 hover:text-red-500"
-        iconPosition="left"
-      >
-        YouTube
-      </Button>
+    <div class="hidden xl:flex items-center gap-2 2xl:gap-4">
+      {
+        socials.map((social) => (
+          <Button
+            variant="secondary"
+            href={social.href}
+            target="_blank"
+            icon={social.icon}
+            class={`!hover:bg-white/75 ${social.hover} !px-3 2xl:!px-6`}
+            iconPosition="left"
+          >
+            <span class="sr-only 2xl:not-sr-only">{social.name}</span>
+          </Button>
+        ))
+      }
     </div>
 
     <!-- Botón Hamburguesa -->
     <button
       id="menu-toggle"
-      class="lg:hidden p-3 bg-white/10 hover:bg-white/20 backdrop-blur-sm rounded-xl border border-white/20 transition-all duration-300 group cursor-pointer hover:scale-105 hover:shadow-lg hover:shadow-orange-500/20"
+      type="button"
+      class="xl:hidden p-3 bg-white/10 hover:bg-white/20 backdrop-blur-sm rounded-xl border border-white/20 transition-all duration-300 group cursor-pointer hover:scale-105 hover:shadow-lg hover:shadow-orange-500/20"
       aria-label="Abrir menú"
+      aria-expanded="false"
+      aria-controls="mobile-menu"
     >
       <Menu
         class="w-5 h-5 text-white group-hover:text-orange-400 transition-colors duration-300"
@@ -86,7 +99,7 @@ const home = current in roles ? rolePath(current) : "/";
   <!-- Menú móvil -->
   <div
     id="mobile-menu"
-    class="h-screen fixed inset-0 bg-gray-900/95 backdrop-blur-sm z-40 flex-col items-center justify-center hidden lg:hidden p-6"
+    class="h-screen fixed inset-0 bg-gray-900/95 backdrop-blur-sm z-40 flex-col items-center justify-center hidden xl:hidden p-6 overflow-y-auto"
   >
     <a
       href="/"
@@ -98,61 +111,59 @@ const home = current in roles ? rolePath(current) : "/";
     <!-- Botón cerrar -->
     <button
       id="menu-close"
-      class="cursor-pointer absolute top-6 right-6 text-white hover:text-orange-500 transition-colors lg:hidden p-3 bg-white/10 hover:bg-white/20 backdrop-blur-sm rounded-xl border border-white/20 duration-300 group hover:scale-105 hover:shadow-lg hover:shadow-orange-500/20"
+      type="button"
+      aria-label="Cerrar menú"
+      class="cursor-pointer absolute top-6 right-6 text-white hover:text-orange-500 transition-colors xl:hidden p-3 bg-white/10 hover:bg-white/20 backdrop-blur-sm rounded-xl border border-white/20 duration-300 group hover:scale-105 hover:shadow-lg hover:shadow-orange-500/20"
     >
       <X class="w-5 h-5" stroke="currentColor" />
     </button>
 
     <!-- Navegación -->
+    <nav aria-label="Principal móvil" class="flex flex-col items-start gap-2 mt-12 text-lg font-medium">
+      {
+        main.map((item) => (
+          <a
+            href={item.href}
+            class:list={["mobile-link", { active: item.current }]}
+            data-target={item.target}
+            aria-current={item.current ? "page" : undefined}
+          >
+            {item.label}
+          </a>
+        ))
+      }
 
-    <nav class="flex flex-col items-start gap-4 mt-16 text-lg font-medium">
-      <a href={home} class="mobile-link" data-target="#hero">Inicio</a>
-      <a href={`${home}#projects`} class="mobile-link" data-target="#projects"
-        >Proyectos</a
-      >
-      <a href={`${home}#skills`} class="mobile-link" data-target="#skills"
-        >Habilidades</a
-      >
-      <a href={`${home}#focus`} class="mobile-link" data-target="#focus">Aportes</a
-      >
-      <a href={`${home}#about`} class="mobile-link" data-target="#about">Sobre mí</a>
-      <a href={`${home}#process`} class="mobile-link" data-target="#process">Flujo</a>
-      <a href={`${home}#contact`} class="mobile-link" data-target="#contact">Contacto</a
-      >
-      <a href="/blog" class="mobile-link">Blog</a>
+      <!-- Navegación secundaria: secciones de la portada del perfil -->
+      <div class="mt-3 flex flex-wrap gap-x-1 border-t border-white/10 pt-3">
+        {
+          secondary.map((item) => (
+            <a href={item.href} class="mobile-link" data-target={item.target}>
+              {item.label}
+            </a>
+          ))
+        }
+        <a href="/chat" class="mobile-link inline-flex items-center gap-2">
+          <MessageCircle class="w-4 h-4" stroke="currentColor" />
+          Asistente IA
+        </a>
+      </div>
 
       <!-- Botones de redes -->
-      <div class="mt-6 ml-3 flex flex-col items-start gap-3">
-        <Button
-          variant="secondary"
-          href="https://www.instagram.com/alexanderpolanco_dev/"
-          target="_blank"
-          icon={Instagram}
-          class="!hover:bg-white/75 hover:text-pink-500"
-          iconPosition="left"
-        >
-          Instagram
-        </Button>
-        <Button
-          variant="secondary"
-          href="https://www.facebook.com/profile.php?id=61583919554085"
-          target="_blank"
-          icon={Facebook}
-          class="!hover:bg-white/75 hover:text-blue-500"
-          iconPosition="left"
-        >
-          Facebook
-        </Button>
-        <Button
-          variant="secondary"
-          href="https://www.youtube.com/@AlexanderDev-pm"
-          target="_blank"
-          icon={Youtube}
-          class="!hover:bg-white/75 hover:text-red-500"
-          iconPosition="left"
-        >
-          YouTube
-        </Button>
+      <div class="mt-4 ml-3 flex flex-col items-start gap-3">
+        {
+          socials.map((social) => (
+            <Button
+              variant="secondary"
+              href={social.href}
+              target="_blank"
+              icon={social.icon}
+              class={`!hover:bg-white/75 ${social.hover}`}
+              iconPosition="left"
+            >
+              {social.name}
+            </Button>
+          ))
+        }
       </div>
     </nav>
   </div>
@@ -163,159 +174,88 @@ const home = current in roles ? rolePath(current) : "/";
   const toggle = document.getElementById("menu-toggle")!;
   const close = document.getElementById("menu-close")!;
   const menu = document.getElementById("mobile-menu")!;
-  const links = document.querySelectorAll(".mobile-link, .nav-link")!;
+  const links = document.querySelectorAll<HTMLAnchorElement>(".mobile-link, .nav-link");
+  const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // Función para verificar si estamos en una página de blog
-  function isBlogPage() {
-    const path = window.location.pathname;
-    return path === "/blog" || /^\/blog\/.+/.test(path);
-  }
+  // Anchor links are only intercepted when their target exists in this same document and the link
+  // points to this same page. Otherwise the browser navigates normally (other page, other profile).
+  const sameDocumentTarget = (link: HTMLAnchorElement): Element | null => {
+    const targetId = link.dataset.target;
+    if (!targetId || !targetId.startsWith("#")) return null;
+    const normalize = (path: string) => path.replace(/\/+$/, "") || "/";
+    if (normalize(link.pathname) !== normalize(window.location.pathname)) return null;
+    return document.querySelector(targetId);
+  };
 
-  // Función para activar el enlace del blog
-  function activateBlogLink() {
-    links.forEach((link) => {
-      if (link.getAttribute("href") === "/blog") {
-        link.classList.add("active");
-      } else {
-        link.classList.remove("active");
-      }
-    });
-  }
+  const setMenu = (open: boolean, restoreFocus = false) => {
+    menu.classList.toggle("hidden", !open);
+    toggle.classList.toggle("hidden", open);
+    close.classList.toggle("hidden", !open);
+    toggle.setAttribute("aria-expanded", String(open));
+    if (open) close.focus();
+    else if (restoreFocus) toggle.focus();
+  };
 
-  // Función para activar enlace basado en la URL actual
-  function activateCurrentPageLink() {
-    const currentPath = window.location.pathname;
-    const currentHash = window.location.hash;
-
-    // Si estamos en una página de blog, activar el enlace del blog
-    if (isBlogPage()) {
-      activateBlogLink();
-      return;
+  toggle.addEventListener("click", () => setMenu(true));
+  close.addEventListener("click", () => setMenu(false, true));
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !menu.classList.contains("hidden")) setMenu(false, true);
+  });
+  // Back/forward restores pages from cache: never come back with the menu open.
+  window.addEventListener("pageshow", () => setMenu(false));
+  // Keep Tab inside the open menu.
+  menu.addEventListener("keydown", (event) => {
+    if (event.key !== "Tab") return;
+    const items = [...menu.querySelectorAll<HTMLElement>("a[href], button")];
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
     }
-
-    // Si estamos en la página principal con hash, usar el observer
-    if (currentPath === "/" && currentHash) {
-      // El IntersectionObserver se encargará de esto
-      return;
-    }
-
-    // Para otras páginas, activar el enlace correspondiente
-    links.forEach((link) => {
-      const linkHref = link.getAttribute("href");
-      if (
-        linkHref === currentPath ||
-        (currentPath === "/" && linkHref === "/")
-      ) {
-        link.classList.add("active");
-      } else {
-        link.classList.remove("active");
-      }
-    });
-  }
-
-  // Toggle menú móvil
-  toggle.addEventListener("click", () => {
-    menu.classList.remove("hidden");
-    toggle.classList.add("hidden");
-    close.classList.remove("hidden");
   });
 
-  close.addEventListener("click", () => {
-    menu.classList.add("hidden");
-    toggle.classList.remove("hidden");
-    close.classList.add("hidden");
-  });
-
-  // Smooth scroll + cerrar menú al hacer clic en link
   links.forEach((link) => {
-    link.addEventListener("click", (e) => {
-      const targetId = link.getAttribute("data-target");
-      const href = link.getAttribute("href");
-      const isBlogLink = href === "/blog";
-
-      // Si es un enlace del blog, activarlo inmediatamente
-      if (isBlogLink) {
-        links.forEach((l) => l.classList.remove("active"));
-        link.classList.add("active");
-      }
-
-      // Cerrar menú móvil si está abierto
-      if (!link.classList.contains("nav-link")) {
-        menu.classList.add("hidden");
-        toggle.classList.remove("hidden");
-        close.classList.add("hidden");
-      }
-
-      // Manejar smooth scroll solo para enlaces internos en la página principal
-      if (
-        targetId &&
-        targetId.startsWith("#") &&
-        document.getElementById("hero") !== null
-      ) {
-        e.preventDefault();
-        const el = document.querySelector(targetId);
-        if (el) {
-          const offset = el.getBoundingClientRect().top + window.scrollY - 80;
-          window.scrollTo({ top: offset, behavior: "smooth" });
-        }
-      }
+    link.addEventListener("click", (event) => {
+      const isMobile = link.classList.contains("mobile-link");
+      const target = sameDocumentTarget(link);
+      if (isMobile) setMenu(false);
+      if (!target) return;
+      event.preventDefault();
+      const top = target.getBoundingClientRect().top + window.scrollY - 80;
+      window.scrollTo({ top, behavior: reducedMotion() ? "auto" : "smooth" });
+      // Hand focus to the section so keyboard users continue from there.
+      (target as HTMLElement).setAttribute("tabindex", "-1");
+      (target as HTMLElement).focus({ preventScroll: true });
     });
   });
 
   // Scroll effect para el header
+  const solid = ["bg-gray-900/90", "shadow-lg", "py-3", "backdrop-blur-md"];
   window.addEventListener("scroll", () => {
-    if (window.scrollY > 50) {
-      header.classList.add(
-        "bg-gray-900/90",
-        "shadow-lg",
-        "py-3",
-        "backdrop-blur-md"
-      );
-      header.classList.remove("bg-transparent", "py-4");
-    } else {
-      header.classList.remove(
-        "bg-gray-900/90",
-        "shadow-lg",
-        "py-3",
-        "backdrop-blur-md"
-      );
-      header.classList.add("bg-transparent", "py-4");
-    }
+    const scrolled = window.scrollY > 50;
+    solid.forEach((cls) => header.classList.toggle(cls, scrolled));
+    header.classList.toggle("bg-transparent", !scrolled);
+    header.classList.toggle("py-4", !scrolled);
   });
 
-  // IntersectionObserver para resaltar sección activa (solo en página principal)
-  const observer = new IntersectionObserver(
-    (entries) => {
-      // Solo aplicar en la página principal que no sea blog
-      if (document.getElementById("hero") === null || isBlogPage()) return;
-
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          links.forEach((l) => l.classList.remove("active"));
-          const active = document.querySelector(
-            `[data-target="#${entry.target.id}"]`
-          );
-          if (active) {
-            active.classList.add("active");
-          }
-        }
-      });
-    },
-    { threshold: 0.4 }
+  // Section highlighting on the profile home (page-level links are already marked by the server).
+  const sections = [...document.querySelectorAll("section[id]")].filter((section) =>
+    document.querySelector(`[data-target="#${section.id}"]`),
   );
-
-  // Solo observar secciones si estamos en la página principal
-  if (document.getElementById("hero") !== null && !isBlogPage()) {
-    document
-      .querySelectorAll("section[id]")
-      .forEach((section) => observer.observe(section));
+  if (document.getElementById("hero") && sections.length > 0) {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          links.forEach((link) => link.classList.toggle("active", link.dataset.target === `#${entry.target.id}`));
+        });
+      },
+      { threshold: 0.4 },
+    );
+    sections.forEach((section) => observer.observe(section));
   }
-
-  // Activar el enlace correcto al cargar la página
-  document.addEventListener("DOMContentLoaded", () => {
-    activateCurrentPageLink();
-  });
-
-  // También activar cuando cambia la URL (navegación SPA)
-  window.addEventListener("popstate", activateCurrentPageLink);
 </script>

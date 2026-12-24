@@ -11,6 +11,9 @@ import {
 import SocialMedia from "./SocialMedia.astro";
 import FeaturedProjects from "./FeaturedProjects.astro";
 import logo from "../assets/img/Logo.png";
+import { homeFor } from "../data/roles";
+
+const home = homeFor(Astro.url.pathname.replace(/\/+$/, "") || "/");
 ---
 
 <footer
@@ -72,66 +75,30 @@ import logo from "../assets/img/Logo.png";
           ></span>
         </h3>
         <ul class="space-y-3">
-          <li>
-            <a
-              href="/#hero"
-              class="group flex items-center gap-2 text-gray-400 hover:text-white transition-all duration-300 hover:translate-x-2"
-            >
-              <div
-                class="w-1.5 h-1.5 bg-orange-500 rounded-full opacity-0 group-hover:opacity-100"
-              >
-              </div>
-              <span>Inicio</span>
-            </a>
-          </li>
-          <li>
-            <a
-              href="/#focus"
-              class="group flex items-center gap-2 text-gray-400 hover:text-white transition-all duration-300 hover:translate-x-2"
-            >
-              <div
-                class="w-1.5 h-1.5 bg-orange-500 rounded-full opacity-0 group-hover:opacity-100"
-              >
-              </div>
-              <span>Aportes</span>
-            </a>
-          </li>
-          <li>
-            <a
-              href="/#projects"
-              class="group flex items-center gap-2 text-gray-400 hover:text-white transition-all duration-300 hover:translate-x-2"
-            >
-              <div
-                class="w-1.5 h-1.5 bg-orange-500 rounded-full opacity-0 group-hover:opacity-100"
-              >
-              </div>
-              <span>Proyectos</span>
-            </a>
-          </li>
-          <li>
-            <a
-              href="/#about"
-              class="group flex items-center gap-2 text-gray-400 hover:text-white transition-all duration-300 hover:translate-x-2"
-            >
-              <div
-                class="w-1.5 h-1.5 bg-orange-500 rounded-full opacity-0 group-hover:opacity-100"
-              >
-              </div>
-              <span>Sobre Mí</span>
-            </a>
-          </li>
-          <li>
-            <a
-              href="/#contact"
-              class="group flex items-center gap-2 text-gray-400 hover:text-white transition-all duration-300 hover:translate-x-2"
-            >
-              <div
-                class="w-1.5 h-1.5 bg-orange-500 rounded-full opacity-0 group-hover:opacity-100"
-              >
-              </div>
-              <span>Contacto</span>
-            </a>
-          </li>
+          {
+            [
+              ["Inicio", home],
+              ["Proyectos", `${home}#projects`],
+              ["Cursos", "/cursos"],
+              ["Consultoría", "/consultoria"],
+              ["Habilidades", `${home}#skills`],
+              ["Aportes", `${home}#focus`],
+              ["Flujo", `${home}#process`],
+              ["Sobre mí", `${home}#about`],
+              ["Blog", "/blog"],
+              ["Contacto", `${home}#contact`],
+            ].map(([label, href]) => (
+              <li>
+                <a
+                  href={href}
+                  class="group flex min-h-8 items-center gap-2 text-gray-400 hover:text-white transition-all duration-300 hover:translate-x-2"
+                >
+                  <div class="w-1.5 h-1.5 bg-orange-500 rounded-full opacity-0 group-hover:opacity-100" />
+                  <span>{label}</span>
+                </a>
+              </li>
+            ))
+          }
         </ul>
       </div>
 
@@ -146,7 +113,7 @@ import logo from "../assets/img/Logo.png";
         <ul class="space-y-3">
           <li>
             <a
-              href="#focus"
+              href="/consultoria?area=frontend"
               class="group flex items-center gap-2 text-gray-400 hover:text-white transition-all duration-300"
             >
               <ExternalLink
@@ -157,7 +124,7 @@ import logo from "../assets/img/Logo.png";
           </li>
           <li>
             <a
-              href="#focus"
+              href="/consultoria?area=frontend"
               class="group flex items-center gap-2 text-gray-400 hover:text-white transition-all duration-300"
             >
               <ExternalLink
@@ -168,7 +135,7 @@ import logo from "../assets/img/Logo.png";
           </li>
           <li>
             <a
-              href="#focus"
+              href="/consultoria?area=backend"
               class="group flex items-center gap-2 text-gray-400 hover:text-white transition-all duration-300"
             >
               <ExternalLink
@@ -179,7 +146,7 @@ import logo from "../assets/img/Logo.png";
           </li>
           <li>
             <a
-              href="#focus"
+              href="/consultoria"
               class="group flex items-center gap-2 text-gray-400 hover:text-white transition-all duration-300"
             >
               <ExternalLink
@@ -190,7 +157,7 @@ import logo from "../assets/img/Logo.png";
           </li>
           <li>
             <a
-              href="#focus"
+              href="/consultoria?area=mentoria"
               class="group flex items-center gap-2 text-gray-400 hover:text-white transition-all duration-300"
             >
               <ExternalLink
@@ -272,7 +239,7 @@ import logo from "../assets/img/Logo.png";
           Términos de Servicio
         </a>
         <a
-          href="#contact"
+          href={`${home}#contact`}
           class="text-orange-400 hover:text-orange-300 transition-colors duration-300 font-medium"
         >
           ¿Necesitas ayuda?

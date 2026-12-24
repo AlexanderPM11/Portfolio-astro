@@ -1,4 +1,5 @@
 import emailjs from 'emailjs-com';
+import { hasBreak } from './inquiry.header';
 
 const serviceId = import.meta.env.PUBLIC_EMAILJS_SERVICE_ID;
 const templateId = import.meta.env.PUBLIC_EMAILJS_TEMPLATE_ID;
@@ -8,7 +9,6 @@ const publicKey = import.meta.env.PUBLIC_EMAILJS_PUBLIC_KEY;
 type FormData = {
     name: string;
     email: string;
-    phone?: string;
     service?: string;
     message: string;
 };
@@ -23,6 +23,11 @@ export const sendMessage = async (
 ): Promise<SendMessageResult> => {
     try {
 
+        // Reply-To and the subject come from these fields: never let a line break through.
+        if (hasBreak(formData.email) || hasBreak(formData.name) || hasBreak(formData.service ?? '')) {
+            return { success: false, message: "Los datos del formulario no son válidos." };
+        }
+
         if (!serviceId || !templateId || !publicKey) {
             console.error("Faltan variables de entorno de EmailJS.");
             return { success: false, message: "Configuración del servidor incompleta." };
@@ -36,7 +41,6 @@ export const sendMessage = async (
                 email: formData.email,
                 message: formData.message,
                 service: formData.service,
-                phone: formData.phone,
             },
             publicKey
         );

@@ -2,8 +2,32 @@
 import BackToTop from "../components/BackToTop.astro";
 import Footer from "../components/Footer.astro";
 import Header from "../components/Header.astro";
-import AIChatWidget from "../components/AIChatWidget.astro";
+import InquiryDock from "../components/inquiry/InquiryDock.astro";
 import "../styles/global.css";
+
+interface Props {
+  title?: string;
+  description?: string;
+  /** Absolute canonical URL. Only pages that set it get a canonical link. */
+  canonical?: string;
+  image?: string;
+  ogType?: "website" | "article";
+}
+
+const DEFAULT_TITLE = "Alexander Polanco | Automatización y Software";
+const DEFAULT_OG_TITLE = "Alexander Polanco - Portafolio";
+const DEFAULT_DESCRIPTION =
+  "Alexander Polanco: desarrollo de software, automatización, procesamiento de información y soluciones con inteligencia artificial.";
+const DEFAULT_TWITTER_DESCRIPTION =
+  "Desarrollo de software, automatización y procesamiento de información. Conecta conmigo para colaborar.";
+const DEFAULT_IMAGE =
+  "https://res.cloudinary.com/dve1upw2p/image/upload/v1758851393/profile-BWVUyPib_we75pc.png";
+
+const { title, description, canonical, image = DEFAULT_IMAGE, ogType = "website" } = Astro.props;
+const pageTitle = title ?? DEFAULT_TITLE;
+const ogTitle = title ?? DEFAULT_OG_TITLE;
+const ogDescription = description ?? DEFAULT_DESCRIPTION;
+const twitterDescription = description ?? DEFAULT_TWITTER_DESCRIPTION;
 ---
 
 <!doctype html>
@@ -13,7 +37,9 @@ import "../styles/global.css";
     <meta name="viewport" content="width=device-width" />
     <link rel="icon" type="image/svg+xml" href="/favicon_black.png" />
     <meta name="generator" content={Astro.generator} />
-    <title>Alexander Polanco | Automatización y Software</title>
+    <title>{pageTitle}</title>
+    {description && <meta name="description" content={description} />}
+    {canonical && <link rel="canonical" href={canonical} />}
 
     <meta
       name="google-site-verification"
@@ -21,28 +47,22 @@ import "../styles/global.css";
     />
 
     <!-- Meta tags para compartir en redes sociales (Open Graph) -->
-    <meta property="og:title" content="Alexander Polanco - Portafolio" />
-    <meta
-      property="og:description"
-      content="Alexander Polanco: desarrollo de software, automatización, procesamiento de información y soluciones con inteligencia artificial."
-    />
+    <meta property="og:title" content={ogTitle} />
+    <meta property="og:description" content={ogDescription} />
     <meta
       property="og:image"
-      content="https://res.cloudinary.com/dve1upw2p/image/upload/v1758851393/profile-BWVUyPib_we75pc.png"
+      content={image}
     />
-    <meta property="og:url" content="https://apolanco.com/" />
-    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical ?? "https://apolanco.com/"} />
+    <meta property="og:type" content={ogType} />
 
     <!-- Opcional: Twitter Cards -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Alexander Polanco - Portafolio" />
-    <meta
-      name="twitter:description"
-      content="Desarrollo de software, automatización y procesamiento de información. Conecta conmigo para colaborar."
-    />
+    <meta name="twitter:title" content={ogTitle} />
+    <meta name="twitter:description" content={twitterDescription} />
     <meta
       name="twitter:image"
-      content="https://res.cloudinary.com/dve1upw2p/image/upload/v1758851393/profile-BWVUyPib_we75pc.png"
+      content={image}
     />
   </head>
   <body>
@@ -53,7 +73,7 @@ import "../styles/global.css";
     </main>
     <Footer />
     <BackToTop />
-    <AIChatWidget />
+    <InquiryDock />
   </body>
 
   <!--Start of Tawk.to Script-->

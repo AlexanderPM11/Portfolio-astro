@@ -1,0 +1,51 @@
+---
+import { Mail, MessageCircle } from "lucide-astro";
+import { homeFor } from "../../data/roles";
+
+// Compact bar, bottom left: email form first, AI assistant second. Tawk.to stays on the right.
+const mailHref = `${homeFor(Astro.url.pathname)}#contact`;
+const action =
+  "inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-300";
+---
+
+<div
+  id="inquiry-dock"
+  role="group"
+  aria-label="Formas de contacto"
+  class="fixed bottom-4 left-4 z-50 flex items-center gap-2 rounded-full border border-white/10 bg-slate-900/90 p-1.5 shadow-xl shadow-black/30 backdrop-blur-md transition-opacity duration-200 sm:bottom-6 sm:left-6 data-[hidden=true]:pointer-events-none data-[hidden=true]:opacity-0"
+>
+  <a href={mailHref} data-open-inquiry class={`${action} bg-orange-500 text-white hover:bg-orange-600`}>
+    <Mail class="h-5 w-5 shrink-0" aria-hidden="true" />
+    <span class="sr-only sm:not-sr-only">Escríbeme por correo</span>
+  </a>
+  <a
+    href="/chat"
+    class={`${action} hidden border border-white/15 text-white hover:bg-white/10 sm:inline-flex`}
+  >
+    <MessageCircle class="h-5 w-5 shrink-0" aria-hidden="true" />
+    <span>Asistente IA</span>
+    <span class="rounded-full border border-orange-500/30 bg-slate-900 px-2 py-0.5 text-[10px] font-bold text-orange-400">BETA</span>
+  </a>
+</div>
+
+<script>
+  import { initOpenInquiry } from "../../util/inquiryClient";
+
+  initOpenInquiry();
+
+  // The bar steps aside while the form is on screen so it never covers the fields or the send button.
+  const dock = document.getElementById("inquiry-dock");
+  const cards = document.querySelectorAll("[data-inquiry-card]");
+  if (dock && cards.length > 0 && "IntersectionObserver" in window) {
+    const visible = new Set<Element>();
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) =>
+        entry.isIntersecting ? visible.add(entry.target) : visible.delete(entry.target),
+      );
+      const hide = visible.size > 0;
+      dock.dataset.hidden = String(hide);
+      dock.inert = hide; // out of the tab order while hidden
+    });
+    cards.forEach((card) => observer.observe(card));
+  }
+</script>

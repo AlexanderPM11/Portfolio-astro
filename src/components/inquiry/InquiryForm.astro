@@ -1,0 +1,180 @@
+---
+import { Mail, Send } from "lucide-astro";
+import { CONTACT_EMAIL, canonicalFor } from "../../data/site";
+import {
+  mailtoFor,
+  reasonFor,
+  subjectFor,
+  subjectMatterFor,
+  LIMITS,
+  type InquiryContext,
+} from "../../util/inquiry";
+
+interface Props {
+  /** Unique prefix for ids, one per form on the page. */
+  id: string;
+  context: InquiryContext;
+  /** "area": the context is read from the radio group named "area" on the page. */
+  source?: "fixed" | "area";
+  /** General contact lets the visitor edit the subject. */
+  editableSubject?: boolean;
+  heading?: string;
+}
+
+const { id, context, source = "fixed", editableSubject = false, heading = "Escríbeme por correo" } =
+  Astro.props;
+const origin = canonicalFor(Astro.url.pathname);
+const matter = subjectMatterFor(context);
+const contextText =
+  source === "area"
+    ? "Elige un tema para tu consulta"
+    : `${reasonFor(context)}${matter ? `: ${matter}` : ""}`;
+
+const inputClass =
+  "w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3.5 text-white placeholder-gray-400 transition focus:border-transparent focus:outline-none focus:ring-2 focus:ring-orange-500 aria-[invalid=true]:border-red-400";
+const labelClass = "block text-sm font-medium text-gray-200";
+const errorClass = "mt-1 text-sm text-red-300";
+---
+
+<div class="relative overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04] p-6 shadow-2xl sm:p-8" data-inquiry-card>
+  <h3 id={`${id}-heading`} class="mb-2 text-2xl font-bold text-white">{heading}</h3>
+  <p class="mb-1 text-sm font-semibold text-orange-300" data-part="context" id={`${id}-context`}>
+    {contextText}
+  </p>
+  <p class="mb-6 text-gray-300">Recibirás mi respuesta en el correo que indiques</p>
+
+  <form
+    id={`${id}-form`}
+    data-inquiry-form
+    data-source={source}
+    data-context={JSON.stringify(context)}
+    data-origin={origin}
+    aria-labelledby={`${id}-heading`}
+    class="space-y-5"
+    novalidate
+  >
+    <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+      <div class="space-y-2">
+        <label for={`${id}-name`} class={labelClass}>Nombre *</label>
+        <input
+          type="text"
+          id={`${id}-name`}
+          name="name"
+          required
+          aria-required="true"
+          autocomplete="name"
+          maxlength={LIMITS.name}
+          aria-describedby={`${id}-name-error`}
+          class={inputClass}
+          placeholder="Tu nombre"
+        />
+        <p id={`${id}-name-error`} data-error-for="name" class={errorClass} hidden></p>
+      </div>
+      <div class="space-y-2">
+        <label for={`${id}-email`} class={labelClass}>Correo electrónico *</label>
+        <input
+          type="email"
+          id={`${id}-email`}
+          name="email"
+          required
+          aria-required="true"
+          autocomplete="email"
+          maxlength={LIMITS.email}
+          aria-describedby={`${id}-email-error`}
+          class={inputClass}
+          placeholder="tu@correo.com"
+        />
+        <p id={`${id}-email-error`} data-error-for="email" class={errorClass} hidden></p>
+      </div>
+    </div>
+
+    {
+      editableSubject && (
+        <div class="space-y-2">
+          <label for={`${id}-subject`} class={labelClass}>
+            Asunto
+          </label>
+          <input
+            type="text"
+            id={`${id}-subject`}
+            name="subject"
+            maxlength={LIMITS.subject}
+            value={subjectFor(context)}
+            aria-describedby={`${id}-subject-error`}
+            class={inputClass}
+          />
+          <p id={`${id}-subject-error`} data-error-for="subject" class={errorClass} hidden />
+        </div>
+      )
+    }
+
+    <div class="space-y-2">
+      <label for={`${id}-message`} class={labelClass}>Mensaje *</label>
+      <textarea
+        id={`${id}-message`}
+        name="message"
+        rows="6"
+        required
+        aria-required="true"
+        maxlength={LIMITS.message}
+        aria-describedby={`${id}-message-error`}
+        class={`${inputClass} resize-y`}
+        placeholder="Cuéntame tu caso o tu pregunta..."></textarea>
+      <p id={`${id}-message-error`} data-error-for="message" class={errorClass} hidden></p>
+    </div>
+
+    <!-- Honeypot: invisible for people and for assistive technology. -->
+    <div class="pointer-events-none absolute left-0 top-0 h-0 w-0 overflow-hidden opacity-0" aria-hidden="true">
+      <label>
+        No rellenar
+        <input type="text" name="website" tabindex="-1" autocomplete="off" />
+      </label>
+    </div>
+
+    <button
+      type="submit"
+      data-part="submit"
+      class="group inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-2xl bg-orange-500 px-6 py-4 font-semibold text-white transition hover:bg-orange-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-300 disabled:cursor-not-allowed disabled:opacity-70"
+    >
+      <span data-label>Enviar consulta por correo</span>
+      <Send class="h-5 w-5 transition-transform group-hover:translate-x-1" />
+    </button>
+
+    <p
+      data-part="status"
+      role="status"
+      aria-live="polite"
+      class="min-h-6 text-center text-sm font-medium text-gray-200 data-[tone=error]:text-red-300 data-[tone=ok]:text-green-300"
+    >
+    </p>
+    <p data-part="area-error" class={`${errorClass} text-center`} role="alert" hidden></p>
+
+    <div data-part="fallback" hidden class="rounded-2xl border border-red-400/30 bg-red-400/5 p-4 text-sm text-gray-200">
+      <p>También puedes escribirme directamente a <strong class="select-all">{CONTACT_EMAIL}</strong>.</p>
+    </div>
+  </form>
+
+  <noscript>
+    <p class="mt-4 text-sm text-gray-300">
+      Para enviar el formulario necesitas JavaScript. Mientras tanto, escríbeme a
+      <a class="text-orange-300 underline" href={mailtoFor(context)}>{CONTACT_EMAIL}</a>.
+    </p>
+  </noscript>
+
+  <div class="mt-6 flex flex-col gap-2 border-t border-white/10 pt-5 text-sm text-gray-300 sm:flex-row sm:items-center sm:justify-between">
+    <a
+      data-part="mailto"
+      href={mailtoFor(context)}
+      class="inline-flex min-h-11 items-center gap-2 rounded-lg text-orange-300 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-300"
+    >
+      <Mail class="h-4 w-4" />
+      Abrir mi aplicación de correo
+    </a>
+    <span>Mi correo: <code class="select-all rounded bg-white/10 px-2 py-1 text-white">{CONTACT_EMAIL}</code></span>
+  </div>
+</div>
+
+<script>
+  import { initInquiryForms } from "../../util/inquiryClient";
+  initInquiryForms();
+</script>

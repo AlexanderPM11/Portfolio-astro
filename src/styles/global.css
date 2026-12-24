@@ -87,6 +87,17 @@
     background-color: rgba(31, 41, 55, 0.3);
 }
 
+.mobile-link.active {
+    color: #f97316;
+}
+
+.nav-link:focus-visible,
+.mobile-link:focus-visible {
+    outline: 2px solid #f97316;
+    outline-offset: 4px;
+    border-radius: 0.25rem;
+}
+
 /* Fin Header Style */
 
 

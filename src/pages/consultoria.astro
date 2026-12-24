@@ -1,0 +1,143 @@
+---
+import { Mail } from "lucide-astro";
+import Layout from "../layouts/Layout.astro";
+import InquiryForm from "../components/inquiry/InquiryForm.astro";
+import { consultingAreas } from "../data/consulting";
+import { canonicalFor } from "../data/site";
+
+const steps = [
+  ["Me cuentas tu caso", "Escribes qué quieres resolver, con tus palabras."],
+  ["Reviso el alcance", "Leo tu mensaje y veo qué haría falta para resolverlo."],
+  ["Acordamos cómo seguir", "Te respondo por correo y decidimos juntos el siguiente paso."],
+];
+---
+
+<Layout
+  title="Consultoría y mentoría | Alexander Polanco"
+  description="Cuéntame qué quieres resolver: automatización e IA, backend e integraciones, frontend y móvil o mentoría técnica."
+  canonical={canonicalFor("/consultoria")}
+>
+  <section class="bg-[#080b12] px-6 pb-16 pt-32 text-white lg:px-10">
+    <div class="mx-auto max-w-5xl">
+      <p class="text-sm font-semibold uppercase tracking-[0.28em] text-orange-300">Consultoría y mentoría</p>
+      <h1 class="mt-3 text-4xl font-black tracking-tight sm:text-5xl">Cuéntame qué quieres resolver</h1>
+      <p class="mt-5 max-w-3xl text-lg leading-8 text-slate-300">
+        Empezamos por tu necesidad, no por la tecnología. Me cuentas el caso, yo reviso qué implica y, si tiene sentido,
+        te propongo una forma de avanzar: desde una revisión puntual hasta una solución a medida.
+      </p>
+
+      <fieldset class="mt-10">
+        <legend class="mb-4 text-lg font-semibold">Elige un tema</legend>
+        <div class="grid gap-3 md:grid-cols-2 lg:grid-cols-3" data-area-options>
+          {
+            consultingAreas.map((area) => (
+              <label class="block cursor-pointer">
+                <input type="radio" name="area" value={area.id} class="peer sr-only" />
+                <span class="flex h-full min-h-11 flex-col gap-2 rounded-2xl border border-white/15 bg-white/[0.035] p-5 transition peer-checked:border-orange-500 peer-checked:bg-orange-500/10 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-orange-300 hover:border-orange-400/50">
+                  <span class="font-semibold">{area.label}</span>
+                  <span class="text-sm leading-6 text-gray-300">«{area.example}»</span>
+                </span>
+              </label>
+            ))
+          }
+        </div>
+      </fieldset>
+
+      <p data-area-hint class="mt-6 hidden text-gray-300" aria-live="polite">
+        Elige un tema para ver qué revisaría y cuál sería el posible siguiente paso.
+      </p>
+
+      <div class="mt-8 space-y-4" aria-live="polite">
+        {
+          consultingAreas.map((area) => (
+            <section
+              data-area-panel={area.id}
+              aria-labelledby={`panel-${area.id}`}
+              class="rounded-3xl border border-white/10 bg-white/[0.035] p-6"
+            >
+              <h2 id={`panel-${area.id}`} class="text-xl font-bold">{area.label}</h2>
+              <dl class="mt-4 grid gap-5 md:grid-cols-3">
+                <div>
+                  <dt class="text-xs font-semibold uppercase tracking-wider text-orange-300">El problema</dt>
+                  <dd class="mt-2 leading-7 text-slate-300">{area.problem}</dd>
+                </div>
+                <div>
+                  <dt class="text-xs font-semibold uppercase tracking-wider text-orange-300">Qué revisaría</dt>
+                  <dd class="mt-2 leading-7 text-slate-300">{area.review}</dd>
+                </div>
+                <div>
+                  <dt class="text-xs font-semibold uppercase tracking-wider text-orange-300">Posible siguiente paso</dt>
+                  <dd class="mt-2 leading-7 text-slate-300">{area.next}</dd>
+                </div>
+              </dl>
+            </section>
+          ))
+        }
+      </div>
+
+      <div class="mt-8">
+        <a
+          href="#consulta"
+          data-open-inquiry
+          class="inline-flex min-h-12 items-center gap-3 rounded-2xl bg-orange-500 px-7 font-semibold text-white transition hover:bg-orange-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-300"
+        >
+          <Mail class="h-5 w-5" aria-hidden="true" />
+          Escríbeme por correo
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="bg-[#0d111b] px-6 py-16 text-white lg:px-10" aria-labelledby="proceso">
+    <div class="mx-auto max-w-5xl">
+      <h2 id="proceso" class="text-2xl font-bold">Cómo funciona</h2>
+      <ol class="mt-6 grid gap-4 md:grid-cols-3">
+        {
+          steps.map(([title, text], index) => (
+            <li class="rounded-2xl border border-white/10 bg-white/[0.035] p-5">
+              <span class="font-mono text-sm text-orange-300">{String(index + 1).padStart(2, "0")}</span>
+              <h3 class="mt-2 font-semibold">{title}</h3>
+              <p class="mt-2 leading-7 text-slate-300">{text}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <section id="consulta" class="bg-[#080b12] px-6 py-20 text-white lg:px-10">
+    <div class="mx-auto max-w-3xl">
+      <InquiryForm id="consultoria" context={{ kind: "contacto" }} source="area" />
+    </div>
+  </section>
+</Layout>
+
+<script>
+  import { parseArea } from "../data/consulting";
+
+  const radios = [...document.querySelectorAll<HTMLInputElement>('input[name="area"]')];
+  const panels = [...document.querySelectorAll<HTMLElement>("[data-area-panel]")];
+  const hint = document.querySelector<HTMLElement>("[data-area-hint]");
+
+  const show = () => {
+    const chosen = parseArea(radios.find((radio) => radio.checked)?.value);
+    panels.forEach((panel) => (panel.hidden = panel.dataset.areaPanel !== chosen));
+    hint?.classList.toggle("hidden", chosen !== null);
+    return chosen;
+  };
+
+  // Only a valid ?area= preselects; the visitor can always change it.
+  const fromUrl = parseArea(new URLSearchParams(window.location.search).get("area"));
+  const preselected = radios.find((radio) => radio.value === fromUrl);
+  if (preselected) preselected.checked = true;
+
+  radios.forEach((radio) =>
+    radio.addEventListener("change", () => {
+      const chosen = show();
+      const url = new URL(window.location.href);
+      if (chosen) url.searchParams.set("area", chosen);
+      history.replaceState(null, "", url);
+    }),
+  );
+  show();
+</script>
