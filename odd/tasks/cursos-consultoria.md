@@ -1,6 +1,6 @@
 # Cursos y consultoría por correo
 
-Branch: `feat/cursos-consultoria` (from `main`). Delivery: ask-on-risk, commits local only. Tests: `node --test src/util/` for pure logic; Playwright (`playwright.cursos.config.ts`) with intercepted EmailJS; `npm run build`.
+Branch: `feat/cursos-consultoria` (from `main`). Delivery: ask-on-risk, commits local only. Tests: `node --test src/util/` for pure logic; Playwright (`playwright.cursos*.config.ts`) with the site's own mail endpoints intercepted; `npm run build`.
 Engram mirror: pending (memory tools unavailable in this session).
 Source request: `C:\Users\alexa\Downloads\apolanco-prompt-cursos-consultoria.md` (read in full; sections 1-8 are the specs below).
 
@@ -13,7 +13,7 @@ Source request: `C:\Users\alexa\Downloads\apolanco-prompt-cursos-consultoria.md`
 - S5 (§5) Compact bottom-left bar "Escríbeme por correo" + "Asistente IA"; Tawk.to stays right; back-to-top kept; 44x44 targets; /chat gets "Escribir a Alexander por correo" → /consultoria without sending history; "Abrir mi aplicación de correo" mailto with encoded contextual subject.
 - S6 (§6) Shared form component through `src/util/sendMessage.ts`; fields name, email, service, message; subjects `[Curso] ...`, `[Próxima edición] ...`, `[Consultoría] ...`, `[Mentoría] ...`, `[Contacto] Consulta general`; button "Enviar consulta por correo"; honeypot; no double submit; success "Tu consulta se envió. Te responderé por correo"; on error keep fields, offer retry, address and mailto link.
 - S7 (§7) Dark/orange identity, accessibility, Layout accepts title/description/canonical/social metadata with defaults; analytics only documented (none exists).
-- S8 (§8) Build + Playwright with intercepted integrations; screenshots at 1440, 390, 320; delivery list, EmailJS guide, missing data.
+- S8 (§8) Build + Playwright with intercepted integrations; screenshots at 1440, 390, 320; delivery list, mail setup guide, missing data.
 
 ## Tasks
 
@@ -28,7 +28,7 @@ Source request: `C:\Users\alexa\Downloads\apolanco-prompt-cursos-consultoria.md`
 
 Route: all inline (no writer trigger: units share Layout/Header/form files, not disjoint). Risk lines recorded per commit.
 
-Status: T1-T8 done and committed on the branch. Observed: node --test 27 pass; Playwright fixtures 29 pass, real 3 pass (EmailJS/Tawk/IP intercepted); npm run build ok. Pending owner: EmailJS template settings, real course data, review of screenshots in docs/capturas.
+Status: T1-T8 done and committed on the branch. Observed: node --test 27 pass; Playwright fixtures 29 pass, real 3 pass (mail endpoints/Tawk/IP intercepted); npm run build ok. Mail now goes through the site's own SMTP endpoints (`/api/inquiries`, `/api/visit`). Pending owner: SMTP variables in the production `.env` (see `.env.production.example`), real course data, review of screenshots in docs/capturas.
 
 ## Log
 
