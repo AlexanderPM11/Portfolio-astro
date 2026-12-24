@@ -130,8 +130,13 @@ export const filterOptions = (courses: Course[]) => {
 export const coursesForArea = (courses: Course[], area: string): Course[] =>
   courses.filter((course) => course.data.area === area);
 
-// A course is related to a blog post only when it lists one of the post's categories explicitly.
-export const relatedCourses = (courses: Course[], postCategorySlugs: string[]): Course[] =>
-  courses.filter((course) =>
-    (course.data.blogTopics ?? []).some((topic) => postCategorySlugs.includes(topic)),
+const topicKey = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+
+// A course is related to a blog post only when it lists one of the post's categories explicitly
+// (compared without case or accents). Nothing is inferred from the post's text.
+export const relatedCourses = (courses: Course[], postCategories: string[]): Course[] => {
+  const keys = postCategories.map(topicKey);
+  return courses.filter((course) =>
+    (course.data.blogTopics ?? []).some((topic) => keys.includes(topicKey(topic))),
   );
+};

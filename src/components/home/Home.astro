@@ -1,6 +1,7 @@
 ---
 import Hero from "./Hero.astro";
 import Focus from "./Focus.astro";
+import Intent from "./Intent.astro";
 import Process from "./Process.astro";
 import Projects from "../project/Projects.astro";
 import Skills from "../Skills.astro";
@@ -14,6 +15,7 @@ const { role = DEFAULT_ROLE } = Astro.props as { role?: RoleId };
 
 <Hero role={role} />
 <Focus role={role} />
+<Intent role={role} />
 <Process role={role} />
 <Projects />
 <Skills role={role} />

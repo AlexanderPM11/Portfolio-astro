@@ -7,7 +7,9 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:unit": "node --test src/util/",
+    "test:cursos": "playwright test -c playwright.cursos.config.ts && playwright test -c playwright.cursos-real.config.ts"
   },
   "dependencies": {
     "@astrojs/node": "^9.5.0",

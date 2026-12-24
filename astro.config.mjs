@@ -13,6 +13,8 @@ export default defineConfig({
     mode: "standalone",
   }),
   site: "https://apolanco.com",
+  // Tests run a second dev server with fixture courses; it needs its own content cache.
+  ...(process.env.ASTRO_CACHE_DIR ? { cacheDir: process.env.ASTRO_CACHE_DIR } : {}),
   integrations: [
     sitemap(),
     icon({

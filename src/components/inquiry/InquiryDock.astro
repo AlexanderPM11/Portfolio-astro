@@ -5,7 +5,7 @@ import { homeFor } from "../../data/roles";
 // Compact bar, bottom left: email form first, AI assistant second. Tawk.to stays on the right.
 const mailHref = `${homeFor(Astro.url.pathname)}#contact`;
 const action =
-  "inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-300";
+  "min-h-12 min-w-12 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-300";
 ---
 
 <div
@@ -14,7 +14,7 @@ const action =
   aria-label="Formas de contacto"
   class="fixed bottom-4 left-4 z-50 flex items-center gap-2 rounded-full border border-white/10 bg-slate-900/90 p-1.5 shadow-xl shadow-black/30 backdrop-blur-md transition-opacity duration-200 sm:bottom-6 sm:left-6 data-[hidden=true]:pointer-events-none data-[hidden=true]:opacity-0"
 >
-  <a href={mailHref} data-open-inquiry class={`${action} bg-orange-500 text-white hover:bg-orange-600`}>
+  <a href={mailHref} data-open-inquiry class={`${action} inline-flex bg-orange-500 text-white hover:bg-orange-600`}>
     <Mail class="h-5 w-5 shrink-0" aria-hidden="true" />
     <span class="sr-only sm:not-sr-only">Escríbeme por correo</span>
   </a>

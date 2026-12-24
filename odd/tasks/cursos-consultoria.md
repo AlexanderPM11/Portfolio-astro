@@ -7,7 +7,7 @@ Source request: `C:\Users\alexa\Downloads\apolanco-prompt-cursos-consultoria.md`
 ## Specs
 
 - S1 (§2) Menu "Inicio · Proyectos · Cursos · Consultoría · Sobre mí · Blog · Contacto"; Habilidades/Aportes/Flujo in footer or secondary nav, anchors per profile; anchor interception only when the target exists in the same document; "Cursos" active on ficha pages.
-- S2 (§2) Hero: "Solicitar consultoría" (→ /consultoria?area=<current>), keep "Descargar CV", add "Ver ccursos" as "Ver cursos" secondary link. Block "¿Qué quieres hacer?" after Focus, before Process. Footer: "Consultoría Tech" → /consultoria, "Mentoría" → /consultoria?area=mentoria, add /cursos.
+- S2 (§2) Hero: "Solicitar consultoría" (→ /consultoria?area=<current>), keep "Descargar CV", add "Ver cursos" as a secondary link. Block "¿Qué quieres hacer?" after Focus, before Process. Footer: "Consultoría Tech" → /consultoria, "Mentoría" → /consultoria?area=mentoria, add /cursos.
 - S3 (§3) /cursos and /cursos/[slug] with getStaticPaths; typed local collection with validated schema; drafts excluded from routes, listings, sitemap and browser data; 404 for unknown slug; "No conviertas un precio vacío en «Gratis»"; three drafts "Backend con C# y .NET desde cero", "Automatización con n8n e IA", "APIs REST con ASP.NET Core"; empty state "¿Qué te gustaría aprender?".
 - S4 (§4) /consultoria titled "Cuéntame qué quieres resolver"; areas automatizacion, backend, frontend, mentoria, otra; `area` param only preselects a valid one; "Escríbeme por correo"; "Recibirás mi respuesta en el correo que indiques"; text kept when topic changes; no promises of availability, free diagnosis or deadlines.
 - S5 (§5) Compact bottom-left bar "Escríbeme por correo" + "Asistente IA"; Tawk.to stays right; back-to-top kept; 44x44 targets; /chat gets "Escribir a Alexander por correo" → /consultoria without sending history; "Abrir mi aplicación de correo" mailto with encoded contextual subject.
@@ -27,6 +27,8 @@ Source request: `C:\Users\alexa\Downloads\apolanco-prompt-cursos-consultoria.md`
 - T8 (S8) Playwright suite, screenshots, build, guide. inline.
 
 Route: all inline (no writer trigger: units share Layout/Header/form files, not disjoint). Risk lines recorded per commit.
+
+Status: T1-T8 done and committed on the branch. Observed: node --test 27 pass; Playwright fixtures 29 pass, real 3 pass (EmailJS/Tawk/IP intercepted); npm run build ok. Pending owner: EmailJS template settings, real course data, review of screenshots in docs/capturas.
 
 ## Log
 

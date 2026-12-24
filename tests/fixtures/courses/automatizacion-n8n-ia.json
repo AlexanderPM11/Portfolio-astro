@@ -1,0 +1,13 @@
+{
+  "title": "Automatización con n8n e IA",
+  "summary": "Fixture de pruebas: flujos que reciben información, la procesan con IA y la guardan.",
+  "area": "automatizacion",
+  "level": "intermedio",
+  "mode": "mixto",
+  "outcome": "Fixture: publicar un flujo de n8n.",
+  "requirements": [],
+  "syllabus": [{ "title": "Cómo piensa un flujo" }],
+  "status": "published",
+  "availability": "upcoming",
+  "nextDate": "2027-03-15"
+}

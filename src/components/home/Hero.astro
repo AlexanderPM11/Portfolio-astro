@@ -49,8 +49,9 @@ const roleIcons = { backend: Server, frontend: Smartphone, automatizacion: Workf
         {content.intro}
       </p>
       <div class="mt-6 flex flex-col gap-4 sm:flex-row">
-        <Button href="#focus" variant="primary" class="bg-orange-500 text-white shadow-[0_18px_50px_-18px_rgba(249,115,22,0.8)] hover:bg-orange-400" icon={ArrowRight} iconPosition="right" iconSize="w-4 h-4">Ver cómo puedo aportar</Button>
+        <Button href={`/consultoria?area=${role}`} variant="primary" class="bg-orange-500 text-white shadow-[0_18px_50px_-18px_rgba(249,115,22,0.8)] hover:bg-orange-400" icon={ArrowRight} iconPosition="right" iconSize="w-4 h-4">Solicitar consultoría</Button>
         <Button href={content.cv} variant="primary" class="border border-white/15 bg-white/5 text-white hover:border-orange-400/50 hover:bg-white/10" icon={ArrowDown} iconPosition="left" iconSize="w-4 h-4">Descargar CV</Button>
+        <a href="/cursos" class="inline-flex min-h-11 items-center justify-center gap-2 px-2 text-sm font-semibold text-slate-200 underline-offset-4 hover:text-orange-300 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-300">Ver cursos <ArrowRight class="h-4 w-4" aria-hidden="true" /></a>
       </div>
       <div class="mt-8 flex items-center gap-5"><SocialMedia /><span class="h-px w-16 bg-white/15"></span><span class="text-xs text-slate-500">Disponible para colaborar</span></div>
     </div>

@@ -6,6 +6,8 @@ import { getProjectById } from "../../services/blog/ProjectService";
 import type { ProjectPost } from "../../interface/Project/ProjectInterface";
 import { getPostPaths, fetchCategories, fetchLimitedPosts } from "../../services/blog/BlogService";
 import BlogSidebar from "../../components/blog/BlogSidebar.astro";
+import { getPublishedCourses } from "../../services/courses";
+import { relatedCourses } from "../../util/courses";
 
 const { id } = Astro.params;
 
@@ -54,6 +56,7 @@ const wordCount = (post.content?.rendered || "").replace(/<[^>]*>/g, "").split(/
 const readingTime = Math.max(1, Math.ceil(wordCount / 200));
 
 const categories = post.categories || (post.category ? [post.category] : []);
+const related = relatedCourses(await getPublishedCourses(), categories);
 ---
 
 <Layout>
@@ -138,6 +141,22 @@ const categories = post.categories || (post.category ? [post.category] : []);
                </div>
             </div>
           </footer>
+
+          {related.length > 0 && (
+            <aside aria-labelledby="related-courses" class="mt-12 rounded-3xl border border-gray-800 bg-[#111318] p-8">
+              <h2 id="related-courses" class="text-xl font-black text-white">Para seguir aprendiendo</h2>
+              <ul class="mt-4 space-y-3">
+                {related.map((course) => (
+                  <li>
+                    <a href={`/cursos/${course.slug}`} class="font-semibold text-orange-400 hover:text-orange-300">
+                      {course.data.title}
+                    </a>
+                    <span class="text-gray-400"> · {course.data.summary}</span>
+                  </li>
+                ))}
+              </ul>
+            </aside>
+          )}
 
           <!-- CTA Section -->
           <section class="mt-16 bg-[#111318] border border-gray-800 rounded-3xl p-10 relative overflow-hidden text-center">

@@ -1,0 +1,13 @@
+{
+  "title": "APIs REST con ASP.NET Core",
+  "summary": "Fixture de pruebas: un curso cerrado con enlace de aprendizaje confirmado.",
+  "area": "backend",
+  "level": "avanzado",
+  "mode": "en-vivo",
+  "outcome": "Fixture: diseñar APIs REST.",
+  "requirements": ["C# básico"],
+  "syllabus": [{ "title": "Diseño de rutas" }],
+  "status": "published",
+  "availability": "closed",
+  "courseUrl": "https://example.com/aula"
+}

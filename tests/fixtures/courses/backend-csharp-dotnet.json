@@ -1,0 +1,19 @@
+{
+  "title": "Backend con C# y .NET desde cero",
+  "summary": "Fixture de pruebas: de los primeros programas en C# a una API con base de datos.",
+  "area": "backend",
+  "level": "basico",
+  "mode": "autoguiado",
+  "outcome": "Fixture: construir una API sencilla en C# y .NET.",
+  "audience": "Fixture: personas que empiezan.",
+  "requirements": ["Una computadora"],
+  "syllabus": [
+    { "title": "Fundamentos de C#", "topics": ["Variables", "Métodos"] },
+    { "title": "Primera API", "topics": ["Rutas"] }
+  ],
+  "status": "published",
+  "availability": "available",
+  "duration": "6 semanas",
+  "price": { "amount": 49, "currency": "USD" },
+  "blogTopics": ["Backend"]
+}

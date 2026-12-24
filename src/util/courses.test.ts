@@ -83,4 +83,5 @@ test('a course relates to a post only through an explicit topic', () => {
   const list = [make('a', { blogTopics: ['dotnet'] }), make('b')];
   assert.deepEqual(relatedCourses(list, ['dotnet']).map((c) => c.slug), ['a']);
   assert.deepEqual(relatedCourses(list, ['otro']), []);
+  assert.deepEqual(relatedCourses([make('c', { blogTopics: ['Automatización'] })], ['automatizacion']).length, 1);
 });

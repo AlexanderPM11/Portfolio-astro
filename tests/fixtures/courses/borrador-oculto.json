@@ -1,0 +1,11 @@
+{
+  "title": "Curso en borrador que no debe verse",
+  "summary": "Fixture de pruebas: un borrador nunca debe llegar al sitio.",
+  "area": "frontend",
+  "level": "basico",
+  "mode": "mixto",
+  "outcome": "Fixture: no debe publicarse.",
+  "requirements": [],
+  "syllabus": [{ "title": "Secreto" }],
+  "status": "draft"
+}

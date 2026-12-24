@@ -1,0 +1,64 @@
+---
+import { BookOpen, Wrench, ArrowRight } from "lucide-astro";
+import { getPublishedCourses } from "../../services/courses";
+import { coursesForArea, areaLabels } from "../../util/courses";
+import { DEFAULT_ROLE, type RoleId } from "../../data/roles";
+
+const { role = DEFAULT_ROLE } = Astro.props as { role?: RoleId };
+
+// One concrete case per profile. They mirror the consulting examples.
+const cases: Record<RoleId, string> = {
+  backend: "Dos sistemas que deben compartir pedidos y estados sin duplicarlos.",
+  frontend: "Una interfaz en React o una app Flutter que consume una API y necesita una revisión.",
+  automatizacion: "Datos que hoy se pasan a mano de correos y documentos a una hoja de cálculo.",
+};
+
+// Sample: a published course of this profile's area, never an invented offer.
+const inArea = coursesForArea(await getPublishedCourses(), role);
+const sample = inArea.find((course) => course.data.availability === "available") ?? inArea[0];
+const card =
+  "flex flex-col rounded-3xl border border-white/10 bg-white/[0.035] p-7 transition hover:border-orange-400/40";
+const link =
+  "mt-6 inline-flex min-h-11 items-center gap-2 font-semibold text-orange-300 hover:text-orange-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-orange-300";
+---
+
+<section id="intent" aria-labelledby="intent-title" class="bg-[#080b12] px-6 py-20 text-white lg:px-10">
+  <div class="mx-auto max-w-7xl">
+    <h2 id="intent-title" class="text-3xl font-bold tracking-tight sm:text-4xl">¿Qué quieres hacer?</h2>
+    <div class="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2">
+      <article class={card}>
+        <BookOpen class="h-7 w-7 text-orange-300" aria-hidden="true" />
+        <h3 class="mt-5 text-2xl font-bold">Quiero aprender</h3>
+        {
+          sample ? (
+            <>
+              <p class="mt-3 leading-7 text-slate-300">
+                <span class="font-semibold text-white">{sample.data.title}</span> · {areaLabels[sample.data.area]}. {sample.data.summary}
+              </p>
+              <a href={`/cursos/${sample.slug}`} class={link}>
+                Ver temario <ArrowRight class="h-4 w-4" aria-hidden="true" />
+              </a>
+            </>
+          ) : (
+            <>
+              <p class="mt-3 leading-7 text-slate-300">
+                Todavía no hay cursos publicados. Si hay un tema que quieres aprender, cuéntamelo y lo tendré en cuenta.
+              </p>
+              <a href="/cursos#tema" class={link}>
+                Proponer un tema <ArrowRight class="h-4 w-4" aria-hidden="true" />
+              </a>
+            </>
+          )
+        }
+      </article>
+      <article class={card}>
+        <Wrench class="h-7 w-7 text-orange-300" aria-hidden="true" />
+        <h3 class="mt-5 text-2xl font-bold">Quiero resolver un problema</h3>
+        <p class="mt-3 leading-7 text-slate-300">Por ejemplo: {cases[role]}</p>
+        <a href={`/consultoria?area=${role}`} class={link}>
+          Contarme el caso <ArrowRight class="h-4 w-4" aria-hidden="true" />
+        </a>
+      </article>
+    </div>
+  </div>
+</section>
