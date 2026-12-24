@@ -251,6 +251,14 @@ test.describe('/consultoria', () => {
     await page.getByRole('link', { name: 'Escríbeme por correo' }).first().click();
     await expect(page.locator('#consultoria-name')).toBeFocused();
     await expect(page.getByText('Recibirás mi respuesta en el correo que indiques')).toBeVisible();
+    await expect(page.locator('#consultoria-context')).toHaveText('Mentoría técnica: Mentoría técnica');
+    await page.locator('input[name="area"][value="backend"]').check({ force: true });
+    await expect(page.locator('#consultoria-context')).toHaveText('Consultoría: Backend e integraciones');
+    await expect(page.getByRole('link', { name: 'Abrir mi aplicación de correo' })).toHaveAttribute(
+      'href',
+      `mailto:${EMAIL}?subject=%5BConsultor%C3%ADa%5D%20Integraci%C3%B3n%20de%20sistemas`,
+    );
+    await page.locator('input[name="area"][value="mentoria"]').check({ force: true });
     await fillForm(page, 'consultoria');
     await page.getByRole('button', { name: 'Enviar consulta por correo' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Tu consulta se envió' })).toBeVisible();

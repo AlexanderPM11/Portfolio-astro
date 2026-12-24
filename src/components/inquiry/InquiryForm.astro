@@ -19,9 +19,11 @@ interface Props {
   /** General contact lets the visitor edit the subject. */
   editableSubject?: boolean;
   heading?: string;
+  /** Public slug of the course, only used for analytics. */
+  courseSlug?: string;
 }
 
-const { id, context, source = "fixed", editableSubject = false, heading = "Escríbeme por correo" } =
+const { id, context, source = "fixed", editableSubject = false, heading = "Escríbeme por correo", courseSlug } =
   Astro.props;
 const origin = canonicalFor(Astro.url.pathname);
 const matter = subjectMatterFor(context);
@@ -49,6 +51,7 @@ const errorClass = "mt-1 text-sm text-red-300";
     data-source={source}
     data-context={JSON.stringify(context)}
     data-origin={origin}
+    data-course={courseSlug}
     aria-labelledby={`${id}-heading`}
     class="space-y-5"
     novalidate

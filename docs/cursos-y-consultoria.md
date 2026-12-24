@@ -1,6 +1,6 @@
 # Cursos y consultoría por correo
 
-Guía corta para configurar el correo y publicar un curso. El alcance termina en el contacto con Alexander: no hay aula, usuarios, pagos ni reservas.
+Guía corta para el envío de consultas, los cursos y la analítica. El alcance termina en el contacto con Alexander: no hay aula, usuarios, pagos ni reservas.
 
 ## Rutas
 
@@ -11,37 +11,53 @@ Guía corta para configurar el correo y publicar un curso. El alcance termina en
 | `/consultoria` | Selector de áreas (`?area=automatizacion\|backend\|frontend\|mentoria\|otra`) y formulario |
 | `/chat` | Asistente de IA (independiente); enlaza a `/consultoria` sin enviar la conversación |
 
-## Configurar la plantilla de EmailJS
+## Envío de consultas
 
-Las variables `PUBLIC_EMAILJS_*` ya existen en `.env`. Lo que cambia es la plantilla (`PUBLIC_EMAILJS_TEMPLATE_ID`), en el panel de EmailJS → *Email Templates*:
+`src/util/sendMessage.ts` decide el transporte:
 
-1. **To Email**: la cuenta profesional de Alexander, escrita como dirección fija (no `{{email}}`).
-2. **Subject**: `{{service}}`. El formulario ya manda un asunto como `[Curso] Backend con C# y .NET desde cero`.
-3. **Reply To**: `{{email}}`. Así «Responder» escribe directamente a quien consultó.
-4. **From Name / From Email**: deja el remitente autenticado del servicio (Gmail, etc.). No uses `{{email}}` como remitente: los proveedores lo rechazan o lo marcan como suplantación.
-5. **Content**: incluye `{{name}}`, `{{email}}` y `{{message}}`. El formulario envía exactamente cuatro campos: `name`, `email`, `service` y `message`. El contexto (motivo, curso o especialidad y la URL canónica de origen sin parámetros) va dentro de `message`, así que funciona aunque la plantilla solo muestre ese campo.
-6. En *Security* del servicio, limita los dominios permitidos a `apolanco.com` y activa la protección contra spam que ofrezca el plan. La clave pública no es secreta; nunca pongas claves privadas en el proyecto.
+1. Si existe `PUBLIC_INQUIRY_API_URL`, hace un `POST` JSON a ese endpoint (el manejador propio en ASP.NET Core).
+2. Si no, usa EmailJS como hasta ahora.
 
-La plantilla de avisos de visita (`PUBLIC_EMAILJS_TEMPLATE_ID_VISITOR`) no cambia.
+Contrato del endpoint propio:
 
-## Publicar un curso
+```http
+POST {PUBLIC_INQUIRY_API_URL}
+Content-Type: application/json
 
-Cada curso es un archivo JSON en `src/content/courses/`. El nombre del archivo es el *slug* de la URL (`backend-csharp-dotnet.json` → `/cursos/backend-csharp-dotnet`).
+{ "name": "...", "email": "...", "subject": "[Curso] Backend con C# y .NET desde cero", "message": "Motivo: ...\nCurso: ...\nOrigen: https://apolanco.com/cursos/...\n\nMensaje:\n..." }
+```
 
-1. Abre el borrador (o copia uno) y quita el prefijo «Borrador:» de los textos.
-2. Completa solo lo confirmado. Lo que falte se omite en la web; un precio vacío **no** se muestra como «Gratis».
-3. Cambia `"status": "draft"` por `"status": "published"` y añade `"availability"`: `available`, `upcoming` o `closed`. Un curso publicado sin `availability` no compila.
-4. Opcionales: `cover` (`src` y `alt`), `duration`, `price` (`{ "amount": 49, "currency": "USD" }`), `nextDate` (`AAAA-MM-DD`), `sampleVideo` y `courseUrl` (solo `https`), `blogTopics` (categorías del blog con las que se relaciona de forma explícita).
-5. `npm run build` y revisa `/cursos`. Un borrador no genera página, no aparece en el catálogo ni en `sitemap-0.xml`, y su contenido no se envía al navegador.
+Cualquier respuesta 2xx se toma como «aceptada». El servidor debe validar de nuevo todos los campos, rechazar saltos de línea en `email` y `subject`, limitar longitudes y fijar él mismo el destinatario; el `email` del visitante va solo como Reply-To. Si el endpoint está en otro dominio, necesita CORS para `https://apolanco.com`.
+
+Con EmailJS, la plantilla de contacto debe usar `{{service}}` como asunto, `{{email}}` como Reply-To y mostrar `{{name}}`, `{{email}}` y `{{message}}`. La plantilla de avisos de visita no cambia.
+
+## Cursos
+
+Cada curso es un archivo JSON en `src/content/courses/`; el nombre del archivo es el *slug* de la URL. Los cuatro cursos actuales son **datos de ejemplo** (precios, fechas y temarios inventados para mostrar el diseño): cámbialos por los reales antes de promocionarlos.
+
+Para publicar o editar uno:
+
+1. `"status": "published"` más `"availability"`: `available`, `upcoming` o `closed`. Un curso publicado sin `availability` no compila. Con `"status": "draft"` el curso no existe para el sitio.
+2. Completa solo lo confirmado. Lo que falte se omite; un precio vacío nunca se muestra como «Gratis».
+3. Opcionales: `cover` (`src` y `alt`), `duration`, `price` (`{ "amount": 49, "currency": "USD" }`), `nextDate` (`AAAA-MM-DD`), `sampleVideo` y `courseUrl` (solo `https`), `blogTopics` (categorías del blog con las que se relaciona de forma explícita).
+4. `npm run build` y revisa `/cursos`. Un borrador no genera página, no aparece en el catálogo ni en el sitemap, y su contenido no llega al navegador.
 
 Botones según disponibilidad: `available` → «Preguntar por este curso»; `upcoming` → «Consultar próxima edición»; `closed` → «Preguntar por alternativas» y «Explorar el catálogo». «Ir al curso» aparece solo con un `courseUrl` https.
 
-## Pruebas
-
-- `npm run test:unit`: lógica pura (asuntos, validación, mailto, filtros).
-- `npm run test:cursos`: Playwright contra dos servidores de desarrollo locales (con cursos de prueba de `tests/fixtures/courses`, y con el contenido real). EmailJS, Tawk.to y los servicios de ubicación se interceptan; no se envía nada real. `COURSE_CONTENT_DIR` cambia la carpeta de cursos y solo sirve para pruebas.
-- Las capturas quedan en `test-results/capturas/`.
-
 ## Analítica
 
-El sitio no tiene analítica de eventos (solo el aviso de visita por EmailJS). Mejora opcional: registrar únicamente identificadores públicos (slug del curso o `area`) para «ficha abierta», «formulario abierto», «clic en mailto» y «solicitud aceptada», sin enviar nunca el contenido del mensaje.
+`src/util/analytics.ts` emite cuatro eventos: `course_viewed`, `inquiry_opened`, `mailto_clicked` e `inquiry_sent` (solicitud aceptada por el transporte). Solo viajan identificadores públicos (`course`, `area`, `kind`); nunca nombre, correo ni mensaje. Cualquier valor que no parezca un identificador se descarta.
+
+Destinos, todos opcionales:
+
+- evento del navegador `portfolio:analytics` (siempre);
+- `window.dataLayer`, si hay un gestor de etiquetas;
+- `PUBLIC_ANALYTICS_URL`, con `navigator.sendBeacon` y cuerpo JSON `{ "name", "course", "area", "kind" }`.
+
+Si no hay ninguno configurado, no sale nada de la página.
+
+## Pruebas
+
+- `npm run test:unit`: lógica pura (asuntos, validación, mailto, filtros, analítica, transporte propio).
+- `npm run test:cursos`: tres ejecuciones de Playwright, una por servidor de desarrollo (no pueden coincidir porque comparten módulos generados): cursos de prueba (`tests/fixtures/courses`), catálogo vacío (`tests/fixtures/empty`) y contenido real. EmailJS, Tawk.to y los servicios de ubicación se interceptan; no se envía nada real. `COURSE_CONTENT_DIR` y `ASTRO_CACHE_DIR` solo sirven para estas pruebas.
+- Las capturas (1440, 390 y 320 px) se regeneran en `docs/capturas/`.

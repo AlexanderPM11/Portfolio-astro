@@ -1,0 +1,22 @@
+{
+  "title": "React con TypeScript desde cero",
+  "summary": "Interfaces web con React y TypeScript que consumen una API real.",
+  "area": "frontend",
+  "level": "basico",
+  "mode": "autoguiado",
+  "outcome": "Construir una aplicación web con React y TypeScript que lista, crea y edita datos desde una API, con manejo de errores y esperas.",
+  "audience": "Personas que conocen HTML y CSS y quieren dar el salto a aplicaciones web con React.",
+  "requirements": ["HTML y CSS básicos", "Nociones de JavaScript"],
+  "syllabus": [
+    { "title": "Componentes y estado", "topics": ["JSX", "Props y estado", "Eventos"] },
+    { "title": "TypeScript en React", "topics": ["Tipos para props", "Tipos para datos de la API"] },
+    { "title": "Consumir una API", "topics": ["Peticiones y esperas", "Errores y reintentos"] },
+    { "title": "Formularios y estilos", "topics": ["Formularios accesibles", "Tailwind CSS"] }
+  ],
+  "status": "published",
+  "availability": "available",
+  "duration": "5 semanas",
+  "price": { "amount": 39, "currency": "USD" },
+  "nextDate": "2027-02-16",
+  "blogTopics": ["Frontend", "React"]
+}

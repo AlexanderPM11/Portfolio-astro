@@ -10,6 +10,14 @@ import {
   type InquiryErrors,
 } from './inquiry';
 import { parseArea } from '../data/consulting';
+import { track } from './analytics';
+
+// Public ids only: the course slug, the area and the kind of inquiry.
+const eventProps = (form: HTMLFormElement, ctx: InquiryContext | null) => ({
+  course: form.dataset.course,
+  kind: ctx?.kind,
+  area: ctx?.kind === 'area' ? ctx.area : undefined,
+});
 
 // Browser behavior of the shared inquiry form. Every status goes through textContent.
 const SUCCESS = 'Tu consulta se envió. Te responderé por correo';
@@ -27,8 +35,9 @@ const contextOf = (form: HTMLFormElement): InquiryContext | null => {
   return JSON.parse(form.dataset.context ?? '{"kind":"contacto"}') as InquiryContext;
 };
 
+// Parts live in the whole card (the title and the mail-app link sit outside the <form> element).
 const part = (form: HTMLFormElement, role: string) =>
-  form.querySelector<HTMLElement>(`[data-part="${role}"]`);
+  (form.closest('[data-inquiry-card]') ?? form).querySelector<HTMLElement>(`[data-part="${role}"]`);
 
 const field = (form: HTMLFormElement, name: string) =>
   form.elements.namedItem(name) as HTMLInputElement | HTMLTextAreaElement | null;
@@ -135,6 +144,7 @@ const submit = async (form: HTMLFormElement, event: Event) => {
     });
     if (result.success) {
       showStatus(form, SUCCESS, 'ok');
+      track('inquiry_sent', eventProps(form, ctx));
       field(form, 'name')!.value = '';
       field(form, 'email')!.value = '';
       field(form, 'message')!.value = '';
@@ -159,6 +169,9 @@ export const initInquiryForms = () => {
     if (form.dataset.ready === 'true') return;
     form.dataset.ready = 'true';
     form.addEventListener('submit', (event) => submit(form, event));
+    part(form, 'mailto')?.addEventListener('click', () =>
+      track('mailto_clicked', eventProps(form, contextOf(form))),
+    );
     syncContext(form);
     if (form.dataset.source === 'area') {
       document
@@ -184,6 +197,7 @@ export const initOpenInquiry = () => {
         radio.dispatchEvent(new Event('change', { bubbles: true }));
       }
     }
+    track('inquiry_opened', eventProps(form, contextOf(form)));
     focusFirstPending(form);
   });
 };

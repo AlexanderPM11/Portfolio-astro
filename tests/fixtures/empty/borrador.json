@@ -1,0 +1,11 @@
+{
+  "title": "Borrador que no debe verse",
+  "summary": "Fixture de pruebas: sin cursos publicados el catálogo debe quedar vacío.",
+  "area": "backend",
+  "level": "basico",
+  "mode": "mixto",
+  "outcome": "Fixture: no debe publicarse.",
+  "requirements": [],
+  "syllabus": [{ "title": "Secreto" }],
+  "status": "draft"
+}

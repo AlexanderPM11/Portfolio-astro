@@ -1,5 +1,6 @@
 import emailjs from 'emailjs-com';
 import { hasBreak } from './inquiry.header';
+import { postInquiry } from './inquiryApi';
 
 const serviceId = import.meta.env.PUBLIC_EMAILJS_SERVICE_ID;
 const templateId = import.meta.env.PUBLIC_EMAILJS_TEMPLATE_ID;
@@ -26,6 +27,20 @@ export const sendMessage = async (
         // Reply-To and the subject come from these fields: never let a line break through.
         if (hasBreak(formData.email) || hasBreak(formData.name) || hasBreak(formData.service ?? '')) {
             return { success: false, message: "Los datos del formulario no son válidos." };
+        }
+
+        // Own mail handler (ASP.NET Core), when configured. EmailJS stays as the fallback.
+        const apiUrl = import.meta.env.PUBLIC_INQUIRY_API_URL;
+        if (apiUrl) {
+            const accepted = await postInquiry(apiUrl, {
+                name: formData.name,
+                email: formData.email,
+                subject: formData.service ?? '',
+                message: formData.message,
+            });
+            return accepted
+                ? { success: true, message: "¡Mensaje enviado con éxito!" }
+                : { success: false, message: "Hubo un error al enviar el mensaje." };
         }
 
         if (!serviceId || !templateId || !publicKey) {

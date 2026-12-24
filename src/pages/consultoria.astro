@@ -129,7 +129,11 @@ const steps = [
   // Only a valid ?area= preselects; the visitor can always change it.
   const fromUrl = parseArea(new URLSearchParams(window.location.search).get("area"));
   const preselected = radios.find((radio) => radio.value === fromUrl);
-  if (preselected) preselected.checked = true;
+  if (preselected) {
+    preselected.checked = true;
+    // Lets the form refresh its title and mail-app link for the preselected topic.
+    preselected.dispatchEvent(new Event("change", { bubbles: true }));
+  }
 
   radios.forEach((radio) =>
     radio.addEventListener("change", () => {

@@ -1,11 +1,11 @@
 {
   "title": "Automatización con n8n e IA",
-  "summary": "Borrador: aprender a armar flujos en n8n que reciben información, la procesan con IA y la guardan donde la necesitas.",
+  "summary": "Flujos en n8n que reciben información, la procesan con IA y la guardan donde la necesitas.",
   "area": "automatizacion",
   "level": "intermedio",
   "mode": "mixto",
-  "outcome": "Borrador: diseñar y publicar un flujo de n8n que lee correos o documentos, extrae datos con IA y los registra.",
-  "audience": "Borrador: personas que repiten tareas con correos, documentos u hojas de cálculo y quieren automatizarlas.",
+  "outcome": "Diseñar y publicar un flujo de n8n que lee correos o documentos, extrae datos con IA y los registra con revisión humana.",
+  "audience": "Personas que repiten tareas con correos, documentos u hojas de cálculo y quieren automatizarlas.",
   "requirements": ["Saber usar hojas de cálculo", "Ganas de probar herramientas nuevas"],
   "syllabus": [
     { "title": "Cómo piensa un flujo", "topics": ["Disparadores y acciones", "Datos que entran y salen"] },
@@ -13,5 +13,10 @@
     { "title": "IA dentro del flujo", "topics": ["Extraer datos de un documento", "Revisión humana de los resultados"] },
     { "title": "Mantener lo que automatizas", "topics": ["Errores y reintentos", "Registro de lo ocurrido"] }
   ],
-  "status": "draft"
+  "status": "published",
+  "availability": "upcoming",
+  "duration": "4 semanas",
+  "price": { "amount": 79, "currency": "USD" },
+  "nextDate": "2027-03-15",
+  "blogTopics": ["Automatización", "n8n"]
 }
