@@ -44,9 +44,9 @@ const count = (value: unknown): number => (typeof value === 'number' && Number.i
 export const listCourses = async (request: Request): Promise<PortalCourseItem[]> => {
   const path = '/api/portal/courses';
   const res = await apiFetch(request, path);
-  if (!res.ok) throw new ApiError(`La API respondiÃ³ ${res.status} en ${path}`, res.status);
+  if (!res.ok) throw new ApiError(`La API respondió ${res.status} en ${path}`, res.status);
   const data = (await res.json().catch(() => null)) as PortalCourseItem[] | null;
-  if (!Array.isArray(data)) throw new ApiError(`Respuesta no vÃ¡lida en ${path}`, 502);
+  if (!Array.isArray(data)) throw new ApiError(`Respuesta no válida en ${path}`, 502);
   return data.map((item) => ({ ...item, lessonCount: count(item.lessonCount), totalMinutes: count(item.totalMinutes) }));
 };
 
@@ -55,9 +55,9 @@ export const getCourse = async (request: Request, slug: string): Promise<PortalC
   const path = `/api/portal/courses/${encodeURIComponent(slug)}`;
   const res = await apiFetch(request, path);
   if ([401, 403, 404].includes(res.status)) return null;
-  if (!res.ok) throw new ApiError(`La API respondiÃ³ ${res.status} en ${path}`, res.status);
+  if (!res.ok) throw new ApiError(`La API respondió ${res.status} en ${path}`, res.status);
   const data = (await res.json().catch(() => null)) as PortalCourseDetail | null;
-  if (!data || !Array.isArray(data.modules)) throw new ApiError(`Respuesta no vÃ¡lida en ${path}`, 502);
+  if (!data || !Array.isArray(data.modules)) throw new ApiError(`Respuesta no válida en ${path}`, 502);
   const lessons = data.modules.flatMap((module) => module.lessons ?? []);
   const fallbackCount = lessons.length;
   const fallbackMinutes = lessons.reduce((sum, lesson) => sum + count(lesson.durationMinutes), 0);

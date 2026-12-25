@@ -23,7 +23,7 @@ const renumber = () =>
   });
 
 const persistOrder = () => {
-  orderStatus.textContent = 'Guardando ordenâ€¦';
+  orderStatus.textContent = 'Guardando orden…';
   void enqueue(async () => {
     try {
       await api(courseUrl('/order'), {
@@ -112,10 +112,10 @@ const lessonItem = (module: Module, lesson: Lesson, mi: number, li: number): HTM
     h(
       'div',
       { class: 'flex flex-wrap gap-1' },
-      actionButton(`l${lesson.id}-up`, `Subir la lecciÃ³n Â«${lesson.title}Â»`, 'up', up, first),
-      actionButton(`l${lesson.id}-down`, `Bajar la lecciÃ³n Â«${lesson.title}Â»`, 'down', down, last),
-      actionButton(`l${lesson.id}-edit`, `Editar la lecciÃ³n Â«${lesson.title}Â»`, 'pencil', () => openLessonDialog({ lesson })),
-      actionButton(`l${lesson.id}-del`, `Borrar la lecciÃ³n Â«${lesson.title}Â»`, 'trash', () => deleteLesson(lesson), false, true),
+      actionButton(`l${lesson.id}-up`, `Subir la lección «${lesson.title}»`, 'up', up, first),
+      actionButton(`l${lesson.id}-down`, `Bajar la lección «${lesson.title}»`, 'down', down, last),
+      actionButton(`l${lesson.id}-edit`, `Editar la lección «${lesson.title}»`, 'pencil', () => openLessonDialog({ lesson })),
+      actionButton(`l${lesson.id}-del`, `Borrar la lección «${lesson.title}»`, 'trash', () => deleteLesson(lesson), false, true),
     ),
   );
   item.addEventListener('dragstart', (event) => {
@@ -126,7 +126,7 @@ const lessonItem = (module: Module, lesson: Lesson, mi: number, li: number): HTM
 };
 
 const moduleItem = (module: Module, mi: number): HTMLElement => {
-  const grip = h('span', { class: 'cursor-grab text-gray-400', 'aria-hidden': 'true', title: 'Arrastra para reordenar el mÃ³dulo' }, icon('grip', 18));
+  const grip = h('span', { class: 'cursor-grab text-gray-400', 'aria-hidden': 'true', title: 'Arrastra para reordenar el módulo' }, icon('grip', 18));
   const header = h(
     'div',
     { class: 'flex flex-col gap-2 p-4 sm:flex-row sm:items-center', draggable: 'true' },
@@ -134,20 +134,20 @@ const moduleItem = (module: Module, mi: number): HTMLElement => {
       'div',
       { class: 'flex min-w-0 flex-1 items-center gap-3' },
       grip,
-      h('div', { class: 'min-w-0' }, h('h3', { class: 'truncate text-base font-bold' }, `${mi + 1}. ${module.title}`), h('p', { class: 'text-xs text-gray-400' }, `${module.lessons.length} ${module.lessons.length === 1 ? 'lecciÃ³n' : 'lecciones'}`)),
+      h('div', { class: 'min-w-0' }, h('h3', { class: 'truncate text-base font-bold' }, `${mi + 1}. ${module.title}`), h('p', { class: 'text-xs text-gray-400' }, `${module.lessons.length} ${module.lessons.length === 1 ? 'lección' : 'lecciones'}`)),
     ),
     h(
       'div',
       { class: 'flex flex-wrap gap-1' },
-      actionButton(`m${module.id}-up`, `Subir el mÃ³dulo Â«${module.title}Â»`, 'up', () => moveModule(module.id, mi - 1, `m${module.id}-up`), mi === 0),
-      actionButton(`m${module.id}-down`, `Bajar el mÃ³dulo Â«${module.title}Â»`, 'down', () => moveModule(module.id, mi + 1, `m${module.id}-down`), mi === state.modules.length - 1),
-      actionButton(`m${module.id}-add`, `AÃ±adir lecciÃ³n al mÃ³dulo Â«${module.title}Â»`, 'plus', () => openLessonDialog({ moduleId: module.id })),
-      actionButton(`m${module.id}-rename`, `Renombrar el mÃ³dulo Â«${module.title}Â»`, 'pencil', () => renameModule(module)),
-      actionButton(`m${module.id}-del`, `Borrar el mÃ³dulo Â«${module.title}Â»`, 'trash', () => deleteModule(module), false, true),
+      actionButton(`m${module.id}-up`, `Subir el módulo «${module.title}»`, 'up', () => moveModule(module.id, mi - 1, `m${module.id}-up`), mi === 0),
+      actionButton(`m${module.id}-down`, `Bajar el módulo «${module.title}»`, 'down', () => moveModule(module.id, mi + 1, `m${module.id}-down`), mi === state.modules.length - 1),
+      actionButton(`m${module.id}-add`, `Añadir lección al módulo «${module.title}»`, 'plus', () => openLessonDialog({ moduleId: module.id })),
+      actionButton(`m${module.id}-rename`, `Renombrar el módulo «${module.title}»`, 'pencil', () => renameModule(module)),
+      actionButton(`m${module.id}-del`, `Borrar el módulo «${module.title}»`, 'trash', () => deleteModule(module), false, true),
     ),
   );
   const list = h('ul', { class: 'space-y-2 px-3 pb-4 sm:px-4', 'data-lessons': module.id, 'aria-label': `Lecciones de ${module.title}` });
-  if (module.lessons.length === 0) list.append(h('li', { class: 'rounded-2xl border border-dashed border-white/15 p-4 text-center text-sm text-gray-400' }, 'Sin lecciones. AÃ±ade una o arrastra una aquÃ­.'));
+  if (module.lessons.length === 0) list.append(h('li', { class: 'rounded-2xl border border-dashed border-white/15 p-4 text-center text-sm text-gray-400' }, 'Sin lecciones. Añade una o arrastra una aquí.'));
   module.lessons.forEach((lesson, li) => list.append(lessonItem(module, lesson, mi, li)));
   const item = h('li', { class: 'rounded-3xl border border-white/10 bg-white/[0.04]', 'data-module-id': module.id }, header, list);
   header.addEventListener('dragstart', (event) => {
@@ -243,7 +243,7 @@ tree.addEventListener('dragend', endDrag);
 // ---- module / lesson actions ---------------------------------------------------------------------
 
 const renameModule = async (module: Module) => {
-  const title = await promptDialog({ title: 'Renombrar mÃ³dulo', label: 'TÃ­tulo del mÃ³dulo', value: module.title, confirmLabel: 'Renombrar' });
+  const title = await promptDialog({ title: 'Renombrar módulo', label: 'Título del módulo', value: module.title, confirmLabel: 'Renombrar' });
   if (!title || title === module.title) return;
   const previous = module.title;
   module.title = title;
@@ -251,7 +251,7 @@ const renameModule = async (module: Module) => {
   notify();
   try {
     await api(courseUrl(`/modules/${module.id}`), { method: 'PUT', body: { title } });
-    toast('MÃ³dulo renombrado.');
+    toast('Módulo renombrado.');
   } catch (error) {
     module.title = previous;
     notify();
@@ -262,9 +262,9 @@ const renameModule = async (module: Module) => {
 const deleteModule = async (module: Module) => {
   const count = module.lessons.length;
   const ok = await confirmDialog({
-    title: 'Borrar mÃ³dulo',
-    message: count > 0 ? `Se borrarÃ¡ Â«${module.title}Â» con sus ${count} ${count === 1 ? 'lecciÃ³n' : 'lecciones'}, sus archivos y el progreso de los alumnos. No se puede deshacer.` : `Se borrarÃ¡ el mÃ³dulo Â«${module.title}Â».`,
-    confirmLabel: 'Borrar mÃ³dulo',
+    title: 'Borrar módulo',
+    message: count > 0 ? `Se borrará «${module.title}» con sus ${count} ${count === 1 ? 'lección' : 'lecciones'}, sus archivos y el progreso de los alumnos. No se puede deshacer.` : `Se borrará el módulo «${module.title}».`,
+    confirmLabel: 'Borrar módulo',
     danger: true,
   });
   if (!ok) return;
@@ -275,14 +275,14 @@ const deleteModule = async (module: Module) => {
     state.files = state.files.filter((file) => file.lessonId === null || !gone.has(file.lessonId));
     renumber();
     notify();
-    toast('MÃ³dulo borrado.');
+    toast('Módulo borrado.');
   } catch (error) {
     toast(errorMessage(error), 'error');
   }
 };
 
 const deleteLesson = async (lesson: Lesson) => {
-  const ok = await confirmDialog({ title: 'Borrar lecciÃ³n', message: `Se borrarÃ¡ Â«${lesson.title}Â», sus archivos y el progreso asociado. No se puede deshacer.`, confirmLabel: 'Borrar lecciÃ³n', danger: true });
+  const ok = await confirmDialog({ title: 'Borrar lección', message: `Se borrará «${lesson.title}», sus archivos y el progreso asociado. No se puede deshacer.`, confirmLabel: 'Borrar lección', danger: true });
   if (!ok) return;
   try {
     await api(courseUrl(`/lessons/${lesson.id}`), { method: 'DELETE' });
@@ -290,7 +290,7 @@ const deleteLesson = async (lesson: Lesson) => {
     state.files = state.files.filter((file) => file.lessonId !== lesson.id);
     renumber();
     notify();
-    toast('LecciÃ³n borrada.');
+    toast('Lección borrada.');
   } catch (error) {
     toast(errorMessage(error), 'error');
   }
@@ -302,7 +302,7 @@ moduleForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   const title = moduleInput.value.trim();
   if (title.length < 2) {
-    toast('El tÃ­tulo del mÃ³dulo necesita al menos 2 caracteres.', 'error');
+    toast('El título del módulo necesita al menos 2 caracteres.', 'error');
     moduleInput.focus();
     return;
   }
@@ -314,7 +314,7 @@ moduleForm.addEventListener('submit', async (event) => {
     renumber();
     moduleInput.value = '';
     notify();
-    toast('MÃ³dulo creado.');
+    toast('Módulo creado.');
   } catch (error) {
     toast(errorMessage(error), 'error');
   } finally {
@@ -325,7 +325,7 @@ moduleForm.addEventListener('submit', async (event) => {
 
 const needModule = (open: () => void) => () => {
   if (state.modules.length === 0) {
-    toast('Crea primero un mÃ³dulo.', 'error');
+    toast('Crea primero un módulo.', 'error');
     moduleInput.focus();
     return;
   }
