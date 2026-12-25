@@ -29,11 +29,11 @@ const secondary = [
 ];
 
 const socials = [
-  { name: "Instagram", href: "https://www.instagram.com/alexanderpolanco_dev/", icon: Instagram, hover: "hover:text-pink-500" },
-  { name: "Facebook", href: "https://www.facebook.com/profile.php?id=61583919554085", icon: Facebook, hover: "hover:text-blue-500" },
-  { name: "TikTok", href: "https://www.tiktok.com/@alexanderpolanco_dev", icon: TikTokIcon, hover: "hover:text-cyan-300" },
-  { name: "Twitch", href: "https://www.twitch.tv/alexanderchessrd", icon: Twitch, hover: "hover:text-purple-400" },
-  { name: "YouTube", href: "https://www.youtube.com/@alexanderpolanco_dev", icon: Youtube, hover: "hover:text-red-500" },
+  { name: "Instagram", href: "https://www.instagram.com/alexanderpolanco_dev/", icon: Instagram, hover: "hover:text-pink-500", popular: true },
+  { name: "Facebook", href: "https://www.facebook.com/profile.php?id=61583919554085", icon: Facebook, hover: "hover:text-blue-500", popular: false },
+  { name: "TikTok", href: "https://www.tiktok.com/@alexanderpolanco_dev", icon: TikTokIcon, hover: "hover:text-cyan-300", popular: true },
+  { name: "Twitch", href: "https://www.twitch.tv/alexanderchessrd", icon: Twitch, hover: "hover:text-purple-400", popular: false },
+  { name: "YouTube", href: "https://www.youtube.com/@alexanderpolanco_dev", icon: Youtube, hover: "hover:text-red-500", popular: true },
 ];
 ---
 
@@ -53,7 +53,7 @@ const socials = [
     </div>
 
     <!-- Navegación Desktop: con siete enlaces el menú móvil empieza antes (xl) -->
-    <nav aria-label="Principal" class="hidden xl:flex flex-1 justify-center items-center gap-x-6 2xl:gap-x-8">
+    <nav aria-label="Principal" class="hidden xl:flex flex-1 justify-center items-center gap-x-5 2xl:gap-x-8 whitespace-nowrap">
       {
         main.map((item) => (
           <a
@@ -73,7 +73,7 @@ const socials = [
       }
     </nav>
 
-    <div class="hidden xl:flex items-center gap-2 2xl:gap-4">
+    <div class="hidden xl:flex items-center gap-2 min-[1800px]:gap-4">
       {
         socials.map((social) => (
           <Button
@@ -81,10 +81,10 @@ const socials = [
             href={social.href}
             target="_blank"
             icon={social.icon}
-            class={`!hover:bg-white/75 ${social.hover} !px-3 2xl:!px-6`}
+            class={`!hover:bg-white/75 ${social.hover} !px-3 ${social.popular ? "" : "max-[1799px]:!hidden"}`}
             iconPosition="left"
           >
-            <span class="sr-only 2xl:not-sr-only">{social.name}</span>
+            <span class="sr-only">{social.name}</span>
           </Button>
         ))
       }
