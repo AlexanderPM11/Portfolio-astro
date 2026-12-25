@@ -13,6 +13,14 @@ public static class CourseLevels
     public static readonly string[] All = [Initial, "intermedio", "avanzado"];
 }
 
+public static class CourseAreas
+{
+    public const string Automation = "automatizacion";
+    public const string Backend = "backend";
+    public const string Frontend = "frontend";
+    public static readonly string[] All = [Automation, Backend, Frontend];
+}
+
 public static class FileKinds
 {
     public const string Cover = "cover";
@@ -67,8 +75,26 @@ public class Course
     public bool Published { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
+    /// <summary>Catalog area (see <see cref="CourseAreas"/>).</summary>
+    public string Area { get; set; } = CourseAreas.Backend;
+    /// <summary>"What the student will learn", shown on the public page.</summary>
+    public string Outcome { get; set; } = "";
+    public string Audience { get; set; } = "";
+    /// <summary>One requirement per line.</summary>
+    public string Requirements { get; set; } = "";
+    public decimal? PriceAmount { get; set; }
+    public string PriceCurrency { get; set; } = "USD";
     public List<CourseModule> Modules { get; set; } = [];
     public List<Lesson> Lessons { get; set; } = [];
+}
+
+/// <summary>A student's private note on a lesson.</summary>
+public class LessonNote
+{
+    public int UserId { get; set; }
+    public int LessonId { get; set; }
+    public string Body { get; set; } = "";
+    public DateTimeOffset UpdatedAt { get; set; }
 }
 
 /// <summary>A section of a course; groups ordered lessons.</summary>

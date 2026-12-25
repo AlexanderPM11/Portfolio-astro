@@ -29,6 +29,22 @@ namespace SimiMobBackend.Api.Data.Migrations
                         .HasColumnType("character varying(60)")
                         .HasColumnName("slug");
 
+                    b.Property<string>("Area")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("backend")
+                        .HasColumnName("area");
+
+                    b.Property<string>("Audience")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasDefaultValue("")
+                        .HasColumnName("audience");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -47,9 +63,38 @@ namespace SimiMobBackend.Api.Data.Migrations
                         .HasColumnType("character varying(12)")
                         .HasColumnName("level");
 
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasDefaultValue("")
+                        .HasColumnName("outcome");
+
+                    b.Property<decimal?>("PriceAmount")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("price_amount");
+
+                    b.Property<string>("PriceCurrency")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasDefaultValue("USD")
+                        .HasColumnName("price_currency");
+
                     b.Property<bool>("Published")
                         .HasColumnType("boolean")
                         .HasColumnName("published");
+
+                    b.Property<string>("Requirements")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(1500)
+                        .HasColumnType("character varying(1500)")
+                        .HasDefaultValue("")
+                        .HasColumnName("requirements");
 
                     b.Property<string>("Summary")
                         .IsRequired()
@@ -213,6 +258,35 @@ namespace SimiMobBackend.Api.Data.Migrations
                         .HasDatabaseName("ix_lessons_module_id_position");
 
                     b.ToTable("lessons", (string)null);
+                });
+
+            modelBuilder.Entity("SimiMobBackend.Api.Entities.LessonNote", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
+
+                    b.Property<int>("LessonId")
+                        .HasColumnType("integer")
+                        .HasColumnName("lesson_id");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("body");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("UserId", "LessonId")
+                        .HasName("pk_lesson_notes");
+
+                    b.HasIndex("LessonId")
+                        .HasDatabaseName("ix_lesson_notes_lesson_id");
+
+                    b.ToTable("lesson_notes", (string)null);
                 });
 
             modelBuilder.Entity("SimiMobBackend.Api.Entities.LessonProgress", b =>
@@ -453,6 +527,23 @@ namespace SimiMobBackend.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_lessons_modules_module_id");
+                });
+
+            modelBuilder.Entity("SimiMobBackend.Api.Entities.LessonNote", b =>
+                {
+                    b.HasOne("SimiMobBackend.Api.Entities.Lesson", null)
+                        .WithMany()
+                        .HasForeignKey("LessonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_lesson_notes_lessons_lesson_id");
+
+                    b.HasOne("SimiMobBackend.Api.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_lesson_notes_users_user_id");
                 });
 
             modelBuilder.Entity("SimiMobBackend.Api.Entities.LessonProgress", b =>

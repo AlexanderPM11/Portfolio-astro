@@ -226,6 +226,156 @@ public class CourseApiTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Published_courses_appear_in_the_public_catalog_and_drafts_do_not()
+    {
+        var admin = await api.AdminAsync();
+        var title = $"Catálogo público {Guid.NewGuid():N}";
+        var created = await admin.PostAsJsonAsync("/api/admin/courses", new
+        {
+            title, summary = "Resumen del curso publicado", level = "inicial", published = false, area = "frontend",
+            outcome = "Crear interfaces", audience = "Principiantes", requirements = new[] { "Un portátil", "  ", "Ganas de aprender" },
+            price = new { amount = 29.5m, currency = "usd" },
+        });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var slug = (await Json(created)).GetProperty("slug").GetString()!;
+        var module = await NewModuleAsync(admin, slug, "Primeros pasos");
+        await NewLessonAsync(admin, slug, module, "Hola mundo"); // 10 min
+        await NewLessonAsync(admin, slug, module, "Variables");  // 10 min
+
+        var anonymous = api.Browser();
+        // Draft: hidden from the list, the detail and the cover.
+        Assert.Equal(HttpStatusCode.NotFound, (await anonymous.GetAsync($"/api/public/courses/{slug}")).StatusCode);
+        Assert.DoesNotContain((await Json(await anonymous.GetAsync("/api/public/courses"))).EnumerateArray(), c => c.GetProperty("slug").GetString() == slug);
+
+        await admin.PutAsJsonAsync($"/api/admin/courses/{slug}", new
+        {
+            title, summary = "Resumen del curso publicado", level = "inicial", published = true, area = "frontend",
+            outcome = "Crear interfaces", audience = "Principiantes", requirements = new[] { "Un portátil", "  ", "Ganas de aprender" },
+            price = new { amount = 29.5m, currency = "usd" },
+        });
+        await admin.PostAsync($"/api/admin/courses/{slug}/files", Upload("portada.png", Png, "cover"));
+
+        var course = await Json(await anonymous.GetAsync($"/api/public/courses/{slug}"));
+        Assert.Equal("frontend", course.GetProperty("area").GetString());
+        Assert.Equal("basico", course.GetProperty("level").GetString()); // "inicial" in the database
+        Assert.Equal("autoguiado", course.GetProperty("mode").GetString());
+        Assert.Equal("available", course.GetProperty("availability").GetString());
+        Assert.Equal("20 min", course.GetProperty("duration").GetString());
+        Assert.Equal(2, course.GetProperty("lessonCount").GetInt32());
+        Assert.Equal(["Un portátil", "Ganas de aprender"], course.GetProperty("requirements").EnumerateArray().Select(r => r.GetString()!).ToArray());
+        Assert.Equal(29.5m, course.GetProperty("price").GetProperty("amount").GetDecimal());
+        Assert.Equal("USD", course.GetProperty("price").GetProperty("currency").GetString());
+        var syllabus = course.GetProperty("syllabus")[0];
+        Assert.Equal("Primeros pasos", syllabus.GetProperty("title").GetString());
+        Assert.Equal(["Hola mundo", "Variables"], syllabus.GetProperty("topics").EnumerateArray().Select(t => t.GetString()!).ToArray());
+
+        var list = await Json(await anonymous.GetAsync("/api/public/courses"));
+        Assert.Contains(list.EnumerateArray(), c => c.GetProperty("slug").GetString() == slug);
+        var cover = await anonymous.GetAsync(course.GetProperty("coverUrl").GetString());
+        Assert.Equal(HttpStatusCode.OK, cover.StatusCode);
+        Assert.Equal("image/png", cover.Content.Headers.ContentType!.MediaType);
+        Assert.Contains("public", cover.Headers.CacheControl!.ToString());
+
+        // Unpublishing or deleting takes it out of the catalog again.
+        await admin.PutAsJsonAsync($"/api/admin/courses/{slug}", new { title, summary = "Resumen del curso publicado", published = false });
+        Assert.Equal(HttpStatusCode.NotFound, (await anonymous.GetAsync($"/api/public/courses/{slug}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await anonymous.GetAsync($"/api/public/courses/{slug}/cover")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Course_fields_are_cleaned_and_invalid_values_fall_back()
+    {
+        var admin = await api.AdminAsync();
+        var title = $"Campos {Guid.NewGuid():N}";
+        var created = await Json(await admin.PostAsJsonAsync("/api/admin/courses", new
+        {
+            title, area = "cocina", requirements = Enumerable.Range(1, 15).Select(i => $"Req {i}").ToArray(), price = new { amount = -5m, currency = "USD" },
+        }));
+        Assert.Equal("backend", created.GetProperty("area").GetString());
+        Assert.Equal(10, created.GetProperty("requirements").GetArrayLength());
+        Assert.Equal(JsonValueKind.Null, created.GetProperty("price").ValueKind);
+    }
+
+    [Fact]
+    public async Task Duplicating_a_course_copies_the_outline_but_not_students_files_or_publication()
+    {
+        var (admin, slug) = await NewCourseAsync();
+        var module = await NewModuleAsync(admin, slug, "Base");
+        await NewLessonAsync(admin, slug, module, "Uno", "https://youtu.be/dQw4w9WgXcQ");
+        await admin.PostAsync($"/api/admin/courses/{slug}/files", Upload("portada.png", Png, "cover"));
+        var (_, email) = await api.NewStudentAsync();
+        await admin.PutAsJsonAsync($"/api/admin/courses/{slug}/enrollments", new { email, status = "active" });
+
+        var response = await admin.PostAsync($"/api/admin/courses/{slug}/duplicate", null);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var copy = await Json(response);
+        var copySlug = copy.GetProperty("slug").GetString()!;
+        Assert.StartsWith($"{slug}-copia", copySlug);
+        Assert.False(copy.GetProperty("published").GetBoolean());
+        Assert.EndsWith("(copia)", copy.GetProperty("title").GetString());
+
+        var detail = await Json(await admin.GetAsync($"/api/admin/courses/{copySlug}"));
+        var lesson = detail.GetProperty("modules")[0].GetProperty("lessons")[0];
+        Assert.Equal("Uno", lesson.GetProperty("title").GetString());
+        Assert.Equal("dQw4w9WgXcQ", lesson.GetProperty("youtubeId").GetString());
+        Assert.Empty(detail.GetProperty("files").EnumerateArray());
+        Assert.Empty(detail.GetProperty("enrollments").EnumerateArray());
+
+        var second = await Json(await admin.PostAsync($"/api/admin/courses/{slug}/duplicate", null));
+        Assert.EndsWith("-copia-2", second.GetProperty("slug").GetString());
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.PostAsync("/api/admin/courses/no-existe/duplicate", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await api.NewStudentAsync()).Client.PostAsync($"/api/admin/courses/{slug}/duplicate", null)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Lesson_notes_are_private_autosaved_and_need_access()
+    {
+        var (admin, slug) = await NewCourseAsync();
+        var lesson = await NewLessonAsync(admin, slug, await NewModuleAsync(admin, slug), "Uno");
+        var (student, email) = await api.NewStudentAsync();
+        var (other, otherEmail) = await api.NewStudentAsync();
+        await admin.PutAsJsonAsync($"/api/admin/courses/{slug}/enrollments", new { email, status = "active" });
+        await admin.PutAsJsonAsync($"/api/admin/courses/{slug}/enrollments", new { email = otherEmail, status = "active" });
+        var url = $"/api/portal/courses/{slug}/lessons/{lesson}/note";
+
+        Assert.Equal("", (await Json(await student.GetAsync(url))).GetProperty("body").GetString());
+        Assert.Equal(HttpStatusCode.NoContent, (await student.PutAsJsonAsync(url, new { body = "  Recordar los verbos HTTP  " })).StatusCode);
+        Assert.Equal("Recordar los verbos HTTP", (await Json(await student.GetAsync(url))).GetProperty("body").GetString());
+        await student.PutAsJsonAsync(url, new { body = "Segunda versión" }); // update in place
+        Assert.Equal("Segunda versión", (await Json(await student.GetAsync(url))).GetProperty("body").GetString());
+
+        Assert.Equal("", (await Json(await other.GetAsync(url))).GetProperty("body").GetString()); // not shared
+        Assert.Equal(HttpStatusCode.BadRequest, (await student.PutAsJsonAsync(url, new { body = new string('x', 4001) })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await student.PutAsJsonAsync(url, new { body = "" })).StatusCode); // clearing deletes it
+        Assert.Equal("", (await Json(await student.GetAsync(url))).GetProperty("body").GetString());
+
+        var (outsider, _) = await api.NewStudentAsync();
+        Assert.Equal(HttpStatusCode.NotFound, (await outsider.GetAsync(url)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await outsider.PutAsJsonAsync(url, new { body = "x" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await api.Browser().GetAsync(url)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Portal_cards_and_the_player_report_lesson_count_and_minutes()
+    {
+        var (admin, slug) = await NewCourseAsync();
+        var module = await NewModuleAsync(admin, slug);
+        await NewLessonAsync(admin, slug, module, "Uno");
+        await NewLessonAsync(admin, slug, module, "Dos");
+        var (student, email) = await api.NewStudentAsync();
+        await admin.PutAsJsonAsync($"/api/admin/courses/{slug}/enrollments", new { email, status = "active" });
+
+        var content = await Json(await student.GetAsync($"/api/portal/courses/{slug}"));
+        Assert.Equal(2, content.GetProperty("lessonCount").GetInt32());
+        Assert.Equal(20, content.GetProperty("totalMinutes").GetInt32());
+        var card = (await Json(await student.GetAsync("/api/portal/courses"))).EnumerateArray().Single(c => c.GetProperty("slug").GetString() == slug);
+        Assert.Equal(2, card.GetProperty("lessonCount").GetInt32());
+        Assert.Equal(20, card.GetProperty("totalMinutes").GetInt32());
+        var mine = (await Json(await student.GetAsync("/api/portal/mine"))).GetProperty("courses").EnumerateArray().Single(c => c.GetProperty("slug").GetString() == slug);
+        Assert.Equal(20, mine.GetProperty("totalMinutes").GetInt32());
+    }
+
+    [Fact]
     public async Task Dashboard_stats_students_and_youtube_preview()
     {
         var (admin, slug) = await NewCourseAsync();

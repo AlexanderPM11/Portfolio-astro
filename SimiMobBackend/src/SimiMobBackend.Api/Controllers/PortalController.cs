@@ -27,9 +27,11 @@ public class PortalController(CourseService courses, LearningService learning) :
         var enrolled = await courses.UserEnrollmentsAsync(userId, ct);
         var progress = await learning.ProgressByCourseAsync(userId, ct);
         var published = await courses.ListAsync(true, ct);
+        var meta = await courses.MetaAsync(ct);
         var mine = published
             .Where(c => enrolled.TryGetValue(c.Slug, out var e) && e.Status == EnrollmentStatuses.Active)
-            .Select(c => new MineCourseDto(c.Slug, c.Title, c.Summary, progress.GetValueOrDefault(c.Slug) ?? LearningService.Progress(0, 0), enrolled[c.Slug].LastLessonId))
+            .Select(c => new MineCourseDto(c.Slug, c.Title, c.Summary, progress.GetValueOrDefault(c.Slug) ?? LearningService.Progress(0, 0), enrolled[c.Slug].LastLessonId,
+                meta.GetValueOrDefault(c.Slug).Lessons, meta.GetValueOrDefault(c.Slug).Minutes))
             .ToList();
         return new MineResponse(true, mine);
     }
@@ -42,6 +44,7 @@ public class PortalController(CourseService courses, LearningService learning) :
         var enrolled = await courses.UserEnrollmentsAsync(userId, ct);
         var progress = await learning.ProgressByCourseAsync(userId, ct);
         var list = await courses.ListAsync(true, ct);
+        var meta = await courses.MetaAsync(ct);
         var result = new List<PortalCourseDto>();
         foreach (var course in list)
         {
@@ -50,7 +53,8 @@ public class PortalController(CourseService courses, LearningService learning) :
             var active = enrollment?.Status == EnrollmentStatuses.Active;
             result.Add(new PortalCourseDto(course.Slug, course.Title, course.Summary, course.Level, course.Published, enrollment?.Status, cover?.Id,
                 active ? progress.GetValueOrDefault(course.Slug) ?? LearningService.Progress(0, 0) : null,
-                active ? enrollment!.LastLessonId : null));
+                active ? enrollment!.LastLessonId : null,
+                meta.GetValueOrDefault(course.Slug).Lessons, meta.GetValueOrDefault(course.Slug).Minutes));
         }
         return result;
     }
@@ -78,6 +82,7 @@ public class PortalController(CourseService courses, LearningService learning) :
                 .ToList())).ToList();
         var files = await courses.FilesAsync(slug, ct);
         var enrollments = await courses.UserEnrollmentsAsync(userId, ct);
+        var counts = (await courses.MetaAsync(ct)).GetValueOrDefault(slug);
 
         return Ok(new CourseContentResponse(
             CourseService.ToDto(course!),
@@ -85,7 +90,25 @@ public class PortalController(CourseService courses, LearningService learning) :
             files.Where(f => f.Kind == FileKinds.Resource).Select(CourseService.ToDto).ToList(),
             files.Where(f => f.Kind == FileKinds.Cover).Select(CourseService.ToDto).FirstOrDefault(),
             await learning.ProgressAsync(userId, slug, ct),
-            enrollments.GetValueOrDefault(slug)?.LastLessonId));
+            enrollments.GetValueOrDefault(slug)?.LastLessonId,
+            counts.Lessons, counts.Minutes));
+    }
+
+    [HttpGet("courses/{slug}/lessons/{id:int}/note")]
+    public async Task<IActionResult> GetNote(string slug, int id, CancellationToken ct)
+    {
+        NoStore();
+        if (!await courses.CanAccessContentAsync(User.UserId(), User.IsAdmin(), slug, ct)) return Error(404, "No encontrado.");
+        return Ok(new NoteResponse(await learning.NoteAsync(User.UserId(), id, ct)));
+    }
+
+    [HttpPut("courses/{slug}/lessons/{id:int}/note")]
+    public async Task<IActionResult> SetNote(string slug, int id, [FromBody] NoteRequest? body, CancellationToken ct)
+    {
+        if (!await courses.CanAccessContentAsync(User.UserId(), User.IsAdmin(), slug, ct)) return Error(404, "No encontrado.");
+        var text = (body?.Body ?? "").Trim();
+        if (text.Length > 4000) return Error(400, "La nota es demasiado larga (máximo 4000 caracteres).");
+        return await learning.SetNoteAsync(User.UserId(), slug, id, text, ct) ? NoContent() : Error(404, "No encontrado.");
     }
 
     [HttpPut("courses/{slug}/lessons/{id:int}/progress")]

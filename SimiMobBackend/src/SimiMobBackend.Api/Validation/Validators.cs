@@ -11,6 +11,10 @@ namespace SimiMobBackend.Api.Validation;
 /// Parsing + validation of every public input. Each method returns the cleaned value or null/false when the input
 /// is not acceptable, so controllers stay free of rules. Limits match the previous Node implementation.
 /// </summary>
+/// <summary>A validated course form.</summary>
+public record CourseInput(string Slug, string Title, string Summary, string Description, string Level, bool Published,
+    string Area, string Outcome, string Audience, List<string> Requirements, PriceDto? Price);
+
 public static partial class Validators
 {
     public const int MinPassword = 10;
@@ -85,7 +89,7 @@ public static partial class Validators
         return slug.Length > 60 ? slug[..60].Trim('-') : slug;
     }
 
-    public static (string Slug, string Title, string Summary, string Description, string Level, bool Published)? Course(CourseRequest? r)
+    public static CourseInput? Course(CourseRequest? r)
     {
         var title = Clean(r?.Title, 120);
         var summary = Clean(r?.Summary, 600);
@@ -93,9 +97,23 @@ public static partial class Validators
         var slugSource = Clean(r?.Slug, 60);
         var slug = Slugify(slugSource.Length > 0 ? slugSource : title);
         if (title.Length < 3 || slug.Length == 0) return null;
-        return (slug, title, summary, Clean(r?.Description, 4000), level, r?.Published == true);
-    }
 
+        var area = r?.Area is { } a && CourseAreas.All.Contains(a) ? a : CourseAreas.Backend;
+        var requirements = (r?.Requirements ?? [])
+            .Select(line => Clean(line, 120))
+            .Where(line => line.Length > 0)
+            .Take(10)
+            .ToList();
+
+        PriceDto? price = null;
+        if (r?.Price is { } p && p.Amount > 0 && p.Amount <= 100_000)
+        {
+            var currency = Clean(p.Currency, 3).ToUpperInvariant();
+            price = new PriceDto(Math.Round(p.Amount, 2), currency.Length == 3 && currency.All(char.IsAsciiLetterUpper) ? currency : "USD");
+        }
+        return new CourseInput(slug, title, summary, Clean(r?.Description, 4000), level, r?.Published == true, area,
+            Clean(r?.Outcome, 300), Clean(r?.Audience, 300), requirements, price);
+    }
     public static string? ModuleTitle(ModuleRequest? r)
     {
         var title = Clean(r?.Title, 120);

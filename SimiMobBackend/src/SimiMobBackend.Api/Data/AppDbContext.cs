@@ -12,6 +12,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<CourseModule> Modules => Set<CourseModule>();
     public DbSet<Lesson> Lessons => Set<Lesson>();
     public DbSet<LessonProgress> Progress => Set<LessonProgress>();
+    public DbSet<LessonNote> Notes => Set<LessonNote>();
     public DbSet<StoredFile> Files => Set<StoredFile>();
     public DbSet<Enrollment> Enrollments => Set<Enrollment>();
 
@@ -57,6 +58,21 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Summary).HasMaxLength(600).IsRequired();
             e.Property(x => x.Description).HasMaxLength(4000).IsRequired().HasDefaultValue("");
             e.Property(x => x.Level).HasMaxLength(12).IsRequired();
+            e.Property(x => x.Area).HasMaxLength(20).IsRequired().HasDefaultValue(CourseAreas.Backend);
+            e.Property(x => x.Outcome).HasMaxLength(300).IsRequired().HasDefaultValue("");
+            e.Property(x => x.Audience).HasMaxLength(300).IsRequired().HasDefaultValue("");
+            e.Property(x => x.Requirements).HasMaxLength(1500).IsRequired().HasDefaultValue("");
+            e.Property(x => x.PriceAmount).HasPrecision(10, 2);
+            e.Property(x => x.PriceCurrency).HasMaxLength(3).IsRequired().HasDefaultValue("USD");
+        });
+
+        model.Entity<LessonNote>(e =>
+        {
+            e.ToTable("lesson_notes");
+            e.HasKey(x => new { x.UserId, x.LessonId });
+            e.Property(x => x.Body).HasMaxLength(4000).IsRequired();
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Lesson>().WithMany().HasForeignKey(x => x.LessonId).OnDelete(DeleteBehavior.Cascade);
         });
 
         model.Entity<CourseModule>(e =>

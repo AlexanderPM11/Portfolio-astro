@@ -72,6 +72,34 @@ public class LearningService(AppDbContext db, TimeProvider clock)
             .ExecuteUpdateAsync(s => s.SetProperty(e => e.LastLessonId, lessonId).SetProperty(e => e.LastActiveAt, now), ct);
     }
 
+    // ---- private notes -------------------------------------------------------------------------------------------
+
+    public async Task<string> NoteAsync(int userId, int lessonId, CancellationToken ct = default) =>
+        await db.Notes.Where(n => n.UserId == userId && n.LessonId == lessonId).Select(n => n.Body).FirstOrDefaultAsync(ct) ?? "";
+
+    /// <summary>Saves (or clears, when empty) the note. False when the lesson is not part of the course.</summary>
+    public async Task<bool> SetNoteAsync(int userId, string slug, int lessonId, string body, CancellationToken ct = default)
+    {
+        if (!await db.Lessons.AnyAsync(l => l.Id == lessonId && l.CourseSlug == slug, ct)) return false;
+        var note = await db.Notes.FirstOrDefaultAsync(n => n.UserId == userId && n.LessonId == lessonId, ct);
+        if (body.Length == 0)
+        {
+            if (note is not null) db.Notes.Remove(note);
+        }
+        else if (note is null)
+        {
+            db.Notes.Add(new LessonNote { UserId = userId, LessonId = lessonId, Body = body, UpdatedAt = clock.GetUtcNow() });
+        }
+        else
+        {
+            note.Body = body;
+            note.UpdatedAt = clock.GetUtcNow();
+        }
+        try { await db.SaveChangesAsync(ct); }
+        catch (DbUpdateException) { db.ChangeTracker.Clear(); } // two autosaves raced on the same row: the later one wins
+        return true;
+    }
+
     // ---- admin: students of a course -----------------------------------------------------------------------------
 
     public async Task<List<AdminEnrollmentDto>> CourseEnrollmentsAsync(string slug, CancellationToken ct = default)

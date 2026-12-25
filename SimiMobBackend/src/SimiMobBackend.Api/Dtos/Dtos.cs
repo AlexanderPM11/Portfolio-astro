@@ -8,7 +8,10 @@ public record ForgotRequest(string? Email);
 public record ResetRequest(string? Token, string? Password);
 public record NameRequest(string? Name);
 
-public record CourseRequest(string? Slug, string? Title, string? Summary, string? Description, string? Level, bool? Published);
+public record PriceDto(decimal Amount, string Currency);
+public record CourseRequest(string? Slug, string? Title, string? Summary, string? Description, string? Level, bool? Published,
+    string? Area = null, string? Outcome = null, string? Audience = null, List<string>? Requirements = null, PriceDto? Price = null);
+public record NoteRequest(string? Body);
 public record ModuleRequest(string? Title);
 public record LessonRequest(string? Title, string? Body, string? VideoUrl, int? DurationMinutes);
 public record OrderModule(int Id, List<int>? LessonIds);
@@ -34,7 +37,8 @@ public record StatusResponse(string Status);
 public record ChatResponse(string Response);
 
 
-public record CourseDto(string Slug, string Title, string Summary, string Description, string Level, bool Published);
+public record CourseDto(string Slug, string Title, string Summary, string Description, string Level, bool Published,
+    string Area, string Outcome, string Audience, IReadOnlyList<string> Requirements, PriceDto? Price);
 public record LessonDto(int Id, int ModuleId, int Position, string Title, string Body, string? VideoUrl, string? YoutubeId, int? DurationMinutes);
 public record ModuleDto(int Id, int Position, string Title, IReadOnlyList<LessonDto> Lessons);
 public record FileDto(Guid Id, string Kind, int? LessonId, string OriginalName, string Mime, long Size);
@@ -42,7 +46,8 @@ public record EnrollmentDto(int UserId, string CourseSlug, string Status, string
 public record ProgressDto(int Completed, int Total, int Percent);
 public record ProgressResponse(ProgressDto Progress);
 
-public record AdminCourseItem(string Slug, string Title, string Summary, string Description, string Level, bool Published, int Modules, int Lessons, int Students, int Pending);
+public record AdminCourseItem(string Slug, string Title, string Summary, string Description, string Level, bool Published,
+    string Area, string Outcome, string Audience, IReadOnlyList<string> Requirements, PriceDto? Price, int Modules, int Lessons, int Students, int Pending);
 public record AdminEnrollmentDto(int UserId, string Name, string Email, string Status, DateTimeOffset CreatedAt, ProgressDto Progress, DateTimeOffset? LastActiveAt);
 public record AdminCourseResponse(CourseDto Course, IReadOnlyList<ModuleDto> Modules, IReadOnlyList<FileDto> Files, IReadOnlyList<AdminEnrollmentDto> Enrollments);
 public record YouTubeInfoResponse(string YoutubeId, string? Title, string Thumbnail);
@@ -54,7 +59,12 @@ public record StudentDto(int Id, string Name, string Email, string Role, DateTim
 
 public record StudentLessonDto(int Id, int ModuleId, int Position, string Title, string Body, string? VideoUrl, string? YoutubeId, int? DurationMinutes, bool Completed);
 public record StudentModuleDto(int Id, int Position, string Title, IReadOnlyList<StudentLessonDto> Lessons);
-public record PortalCourseDto(string Slug, string Title, string Summary, string Level, bool Published, string? Access, Guid? CoverId, ProgressDto? Progress, int? LastLessonId);
-public record MineCourseDto(string Slug, string Title, string Summary, ProgressDto Progress, int? LastLessonId);
+public record PortalCourseDto(string Slug, string Title, string Summary, string Level, bool Published, string? Access, Guid? CoverId, ProgressDto? Progress, int? LastLessonId, int LessonCount, int TotalMinutes);
+public record MineCourseDto(string Slug, string Title, string Summary, ProgressDto Progress, int? LastLessonId, int LessonCount, int TotalMinutes);
 public record MineResponse(bool Auth, IReadOnlyList<MineCourseDto> Courses);
-public record CourseContentResponse(CourseDto Course, IReadOnlyList<StudentModuleDto> Modules, IReadOnlyList<FileDto> Files, FileDto? Cover, ProgressDto Progress, int? LastLessonId);
+public record CourseContentResponse(CourseDto Course, IReadOnlyList<StudentModuleDto> Modules, IReadOnlyList<FileDto> Files, FileDto? Cover, ProgressDto Progress, int? LastLessonId, int LessonCount, int TotalMinutes);
+public record NoteResponse(string Body);
+public record PublicSyllabusItem(string Title, IReadOnlyList<string> Topics);
+public record PublicCourse(string Slug, string Title, string Summary, string Description, string Area, string Level, string Mode, string Outcome,
+    string? Audience, IReadOnlyList<string> Requirements, IReadOnlyList<PublicSyllabusItem> Syllabus, string Availability, string? Duration,
+    PriceDto? Price, string? CoverUrl, int LessonCount, int ModuleCount);

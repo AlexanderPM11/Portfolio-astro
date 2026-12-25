@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SimiMobBackend.Api.Data;
 using SimiMobBackend.Api.Dtos;
 using SimiMobBackend.Api.Entities;
+using SimiMobBackend.Api.Validation;
 
 namespace SimiMobBackend.Api.Services;
 
@@ -10,7 +11,13 @@ public class CourseService(AppDbContext db, FileStorage storage, TimeProvider cl
 {
     // ---- mapping -------------------------------------------------------------------------------------------------
 
-    public static CourseDto ToDto(Course c) => new(c.Slug, c.Title, c.Summary, c.Description, c.Level, c.Published);
+    public static IReadOnlyList<string> RequirementList(string text) =>
+        text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    public static PriceDto? PriceOf(Course c) => c.PriceAmount is > 0 ? new PriceDto(c.PriceAmount.Value, c.PriceCurrency) : null;
+
+    public static CourseDto ToDto(Course c) => new(c.Slug, c.Title, c.Summary, c.Description, c.Level, c.Published,
+        c.Area, c.Outcome, c.Audience, RequirementList(c.Requirements), PriceOf(c));
     public static LessonDto ToDto(Lesson l) => new(l.Id, l.ModuleId, l.Position, l.Title, l.Body, l.VideoUrl, l.YoutubeId, l.DurationMinutes);
     public static FileDto ToDto(StoredFile f) => new(f.Id, f.Kind, f.LessonId, f.OriginalName, f.Mime, f.Size);
 
@@ -38,15 +45,32 @@ public class CourseService(AppDbContext db, FileStorage storage, TimeProvider cl
         var active = await db.Enrollments.Where(e => e.Status == EnrollmentStatuses.Active).GroupBy(e => e.CourseSlug).Select(g => new { Slug = g.Key, N = g.Count() }).ToDictionaryAsync(x => x.Slug, x => x.N, ct);
         var pending = await db.Enrollments.Where(e => e.Status == EnrollmentStatuses.Pending).GroupBy(e => e.CourseSlug).Select(g => new { Slug = g.Key, N = g.Count() }).ToDictionaryAsync(x => x.Slug, x => x.N, ct);
         return courses.Select(c => new AdminCourseItem(c.Slug, c.Title, c.Summary, c.Description, c.Level, c.Published,
+            c.Area, c.Outcome, c.Audience, RequirementList(c.Requirements), PriceOf(c),
             modules.GetValueOrDefault(c.Slug), lessons.GetValueOrDefault(c.Slug), active.GetValueOrDefault(c.Slug), pending.GetValueOrDefault(c.Slug))).ToList();
     }
 
-    /// <summary>Creates a course. Null when the slug is already taken (a title never overwrites another course).</summary>
-    public async Task<Course?> CreateAsync(string slug, string title, string summary, string description, string level, bool published, CancellationToken ct = default)
+    private static void Apply(Course course, CourseInput data)
     {
-        if (await db.Courses.AnyAsync(c => c.Slug == slug, ct)) return null;
+        course.Title = data.Title;
+        course.Summary = data.Summary;
+        course.Description = data.Description;
+        course.Level = data.Level;
+        course.Published = data.Published;
+        course.Area = data.Area;
+        course.Outcome = data.Outcome;
+        course.Audience = data.Audience;
+        course.Requirements = string.Join('\n', data.Requirements);
+        course.PriceAmount = data.Price?.Amount;
+        course.PriceCurrency = data.Price?.Currency ?? "USD";
+    }
+
+    /// <summary>Creates a course. Null when the slug is already taken (a title never overwrites another course).</summary>
+    public async Task<Course?> CreateAsync(CourseInput data, CancellationToken ct = default)
+    {
+        if (await db.Courses.AnyAsync(c => c.Slug == data.Slug, ct)) return null;
         var now = clock.GetUtcNow();
-        var course = new Course { Slug = slug, Title = title, Summary = summary, Description = description, Level = level, Published = published, CreatedAt = now, UpdatedAt = now };
+        var course = new Course { Slug = data.Slug, CreatedAt = now, UpdatedAt = now };
+        Apply(course, data);
         db.Courses.Add(course);
         try
         {
@@ -60,20 +84,55 @@ public class CourseService(AppDbContext db, FileStorage storage, TimeProvider cl
         }
     }
 
-    public async Task<Course?> UpdateAsync(string slug, string title, string summary, string description, string level, bool published, CancellationToken ct = default)
+    public async Task<Course?> UpdateAsync(string slug, CourseInput data, CancellationToken ct = default)
     {
         var course = await db.Courses.FirstOrDefaultAsync(c => c.Slug == slug, ct);
         if (course is null) return null;
-        course.Title = title;
-        course.Summary = summary;
-        course.Description = description;
-        course.Level = level;
-        course.Published = published;
+        Apply(course, data);
         course.UpdatedAt = clock.GetUtcNow();
         await db.SaveChangesAsync(ct);
         return course;
     }
 
+    /// <summary>
+    /// Copies the course (details, modules, lessons with their videos) under a free "-copia" slug, unpublished.
+    /// Files, enrollments and progress are not copied. Null when the source does not exist.
+    /// </summary>
+    public async Task<Course?> DuplicateAsync(string slug, CancellationToken ct = default)
+    {
+        var source = await db.Courses.AsNoTracking().FirstOrDefaultAsync(c => c.Slug == slug, ct);
+        if (source is null) return null;
+
+        var baseSlug = (source.Slug.Length > 53 ? source.Slug[..53] : source.Slug) + "-copia";
+        var copySlug = baseSlug;
+        for (var n = 2; await db.Courses.AnyAsync(c => c.Slug == copySlug, ct); n++) copySlug = $"{baseSlug}-{n}";
+
+        var title = $"{source.Title} (copia)";
+        var now = clock.GetUtcNow();
+        var copy = new Course
+        {
+            Slug = copySlug, Title = title.Length > 120 ? title[..120] : title, Summary = source.Summary, Description = source.Description,
+            Level = source.Level, Published = false, Area = source.Area, Outcome = source.Outcome, Audience = source.Audience,
+            Requirements = source.Requirements, PriceAmount = source.PriceAmount, PriceCurrency = source.PriceCurrency,
+            CreatedAt = now, UpdatedAt = now,
+        };
+        foreach (var module in await ModulesAsync(slug, ct))
+        {
+            copy.Modules.Add(new CourseModule
+            {
+                Position = module.Position,
+                Title = module.Title,
+                Lessons = module.Lessons.OrderBy(l => l.Position).ThenBy(l => l.Id).Select(l => new Lesson
+                {
+                    CourseSlug = copySlug, Position = l.Position, Title = l.Title, Body = l.Body, VideoUrl = l.VideoUrl,
+                    YoutubeId = l.YoutubeId, DurationMinutes = l.DurationMinutes,
+                }).ToList(),
+            });
+        }
+        db.Courses.Add(copy);
+        await db.SaveChangesAsync(ct);
+        return copy;
+    }
     /// <summary>Deletes the course; modules, lessons, file rows, progress and enrollments go with it (cascade) and so do the stored files.</summary>
     public async Task<bool> DeleteAsync(string slug, CancellationToken ct = default)
     {
@@ -81,6 +140,15 @@ public class CourseService(AppDbContext db, FileStorage storage, TimeProvider cl
         var deleted = await db.Courses.Where(c => c.Slug == slug).ExecuteDeleteAsync(ct);
         foreach (var name in stored) storage.Remove(name);
         return deleted > 0;
+    }
+
+    /// <summary>Lesson count and total minutes per course (for cards and the player header).</summary>
+    public async Task<Dictionary<string, (int Lessons, int Minutes)>> MetaAsync(CancellationToken ct = default)
+    {
+        var rows = await db.Lessons.GroupBy(l => l.CourseSlug)
+            .Select(g => new { Slug = g.Key, Lessons = g.Count(), Minutes = g.Sum(l => l.DurationMinutes ?? 0) })
+            .ToListAsync(ct);
+        return rows.ToDictionary(r => r.Slug, r => (r.Lessons, r.Minutes));
     }
 
     // ---- modules -------------------------------------------------------------------------------------------------

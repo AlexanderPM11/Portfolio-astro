@@ -43,7 +43,7 @@ public class AdminController(CourseService courses, AuthService auth, LearningSe
     {
         var data = Validators.Course(body);
         if (data is null) return Error(400, CourseInvalid);
-        var course = await courses.CreateAsync(data.Value.Slug, data.Value.Title, data.Value.Summary, data.Value.Description, data.Value.Level, data.Value.Published, ct);
+        var course = await courses.CreateAsync(data, ct);
         if (course is null) return Error(409, "Ya existe un curso con ese identificador.");
         return CreatedAtAction(nameof(Get), new { slug = course.Slug }, CourseService.ToDto(course));
     }
@@ -54,8 +54,15 @@ public class AdminController(CourseService courses, AuthService auth, LearningSe
         // The slug in the URL is the identity: a body slug is ignored.
         var data = Validators.Course(body is null ? null : body with { Slug = slug });
         if (data is null) return Error(400, CourseInvalid);
-        var course = await courses.UpdateAsync(slug, data.Value.Title, data.Value.Summary, data.Value.Description, data.Value.Level, data.Value.Published, ct);
+        var course = await courses.UpdateAsync(slug, data, ct);
         return course is null ? Error(404, "No encontrado.") : Ok(CourseService.ToDto(course));
+    }
+
+    [HttpPost("courses/{slug}/duplicate")]
+    public async Task<IActionResult> Duplicate(string slug, CancellationToken ct)
+    {
+        var copy = await courses.DuplicateAsync(slug, ct);
+        return copy is null ? Error(404, "No encontrado.") : StatusCode(201, CourseService.ToDto(copy));
     }
 
     [HttpDelete("courses/{slug}")]
