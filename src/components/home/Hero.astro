@@ -9,9 +9,9 @@ const { role = DEFAULT_ROLE } = Astro.props as { role?: RoleId };
 const content = roles[role];
 const roleIcons = { backend: Server, frontend: Smartphone, automatizacion: Workflow };---
 
-<section id="hero" class="relative isolate min-h-screen overflow-hidden bg-[#080b12] px-6 pb-16 pt-32 text-white lg:px-10">
+<section id="hero" class="relative isolate min-h-screen overflow-hidden bg-surface px-6 pb-16 pt-32 text-white lg:px-10">
   <div class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_76%_22%,rgba(249,115,22,0.16),transparent_32%),radial-gradient(circle_at_14%_80%,rgba(34,211,238,0.08),transparent_28%)]"></div>
-  <div class="pointer-events-none absolute inset-0 -z-10 opacity-30 [background-image:linear-gradient(rgba(255,255,255,0.045)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.045)_1px,transparent_1px)] [background-size:64px_64px] [mask-image:linear-gradient(to_bottom,black,transparent_78%)]"></div>
+  <div class="pointer-events-none absolute inset-0 -z-10 opacity-30 [background-image:linear-gradient(color-mix(in_oklab,var(--color-white)_4.5%,transparent)_1px,transparent_1px),linear-gradient(90deg,color-mix(in_oklab,var(--color-white)_4.5%,transparent)_1px,transparent_1px)] [background-size:64px_64px] [mask-image:linear-gradient(to_bottom,black,transparent_78%)]"></div>
 
   <div class="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] items-center gap-10 lg:grid-cols-[1.08fr_0.92fr] lg:gap-12">
     <div class="min-w-0 max-w-3xl">
@@ -61,8 +61,8 @@ const roleIcons = { backend: Server, frontend: Smartphone, automatizacion: Workf
       <div class="relative overflow-hidden rounded-[2rem] border border-white/15 bg-slate-900/80 p-3 shadow-2xl shadow-black/40">
         <div class="relative aspect-[4/5] overflow-hidden rounded-[1.35rem] bg-slate-800">
           <img src={meImg.src} alt="Alexander Polanco" class="h-full w-full object-cover object-top grayscale-[15%] transition duration-700 hover:scale-105" />
-          <div class="absolute inset-0 bg-gradient-to-t from-[#080b12] via-transparent to-transparent"></div>
-          <div class="absolute bottom-5 left-5 right-5 rounded-2xl border border-white/10 bg-black/35 p-4 backdrop-blur-md">
+          <div class="absolute inset-0 bg-gradient-to-t from-surface via-transparent to-transparent"></div>
+          <div class="absolute bottom-5 left-5 right-5 theme-dark rounded-2xl border border-white/10 bg-black/35 p-4 backdrop-blur-md">
             <div class="flex items-center gap-3"><ScanLine class="h-5 w-5 text-orange-400" /><div><p class="text-xs font-bold uppercase tracking-[0.18em] text-orange-300">Focus actual</p><p class="mt-1 text-sm text-white">{content.now}</p></div></div>
           </div>
         </div>

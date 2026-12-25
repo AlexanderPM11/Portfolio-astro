@@ -18,7 +18,7 @@ const home = homeFor(Astro.url.pathname.replace(/\/+$/, "") || "/");
 
 <footer
   id="footer"
-  class="bg-linear-to-b from-gray-900 to-black text-gray-300 pt-20 pb-8 relative overflow-hidden"
+  class="bg-linear-to-b from-gray-900 to-gray-950 text-gray-300 pt-20 pb-8 relative overflow-hidden"
 >
   <!-- Elementos decorativos de fondo -->
   <div
@@ -40,7 +40,7 @@ const home = homeFor(Astro.url.pathname.replace(/\/+$/, "") || "/");
         <div class="flex items-center gap-3 mb-6">
           <img
             src={logo.src}
-            class="h-12 w-12 rounded-xl"
+            class="site-logo h-12 w-12 rounded-xl"
             alt="Alexander Polanco Logo"
           />
           <div>

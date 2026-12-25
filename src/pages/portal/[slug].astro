@@ -21,7 +21,7 @@ const filesFor = (lessonId: number | null) => files.filter((file) => file.lesson
 ---
 
 <Layout title={`${course.title} | Mi portal`} noindex>
-  <section class="bg-[#080b12] px-6 pb-20 pt-32 text-white lg:px-10">
+  <section class="bg-surface px-6 pb-20 pt-32 text-white lg:px-10">
     <div class="mx-auto max-w-3xl">
       <a href="/portal" class="text-sm text-orange-300 underline">← Mi portal</a>
       {cover && <img src={`/api/files/${cover.id}`} alt="" class="mt-6 h-56 w-full rounded-3xl object-cover" />}

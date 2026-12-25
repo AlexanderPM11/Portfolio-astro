@@ -158,7 +158,7 @@ try {
               const mainTech = project.techStack?.slice(0, 6) || [];
               return (
                 <div
-                  class="slide group snap-center shrink-0 w-full md:w-[88%] lg:w-[78%] relative rounded-3xl overflow-hidden border border-white/8 bg-[#0d0f14] transition-all duration-700 cursor-pointer hover:border-orange-500/40 hover:shadow-[0_0_60px_-15px_rgba(249,115,22,0.25)] hover:-translate-y-1"
+                  class="slide group snap-center shrink-0 w-full md:w-[88%] lg:w-[78%] relative rounded-3xl overflow-hidden border border-white/8 bg-card transition-all duration-700 cursor-pointer hover:border-orange-500/40 hover:shadow-[0_0_60px_-15px_rgba(249,115,22,0.25)] hover:-translate-y-1"
                   data-category={project.category}
                   data-tech={project.techStack?.join(',')}
                   data-index={index}
@@ -172,7 +172,7 @@ try {
                       class=" absolute inset-0 w-full h-full object-cover scale-110 blur-2xl opacity-20 saturate-150 transition-all duration-700 group-hover:opacity-35 group-hover:scale-105"
                       aria-hidden="true"
                     />
-                    <div class="absolute inset-0 bg-linear-to-r from-[#0d0f14] via-[#0d0f14]/90 to-[#0d0f14]/60"></div>
+                    <div class="absolute inset-0 bg-linear-to-r from-card via-card/90 to-card/60"></div>
                   </div>
 
                   <!-- Orange halo line on top edge -->
