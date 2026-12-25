@@ -13,9 +13,9 @@ const roleIcons = { backend: Server, frontend: Smartphone, automatizacion: Workf
   <div class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_76%_22%,rgba(249,115,22,0.16),transparent_32%),radial-gradient(circle_at_14%_80%,rgba(34,211,238,0.08),transparent_28%)]"></div>
   <div class="pointer-events-none absolute inset-0 -z-10 opacity-30 [background-image:linear-gradient(rgba(255,255,255,0.045)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.045)_1px,transparent_1px)] [background-size:64px_64px] [mask-image:linear-gradient(to_bottom,black,transparent_78%)]"></div>
 
-  <div class="mx-auto grid max-w-7xl items-center gap-16 lg:grid-cols-[1.08fr_0.92fr] lg:gap-12">
-    <div class="max-w-3xl">
-      <div class="mb-7 inline-flex items-center gap-3 rounded-full border border-orange-400/25 bg-orange-400/10 px-4 py-2 text-[11px] font-bold uppercase tracking-[0.22em] text-orange-300">
+  <div class="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] items-center gap-10 lg:grid-cols-[1.08fr_0.92fr] lg:gap-12">
+    <div class="min-w-0 max-w-3xl">
+      <div class="mb-7 inline-flex max-w-full items-center gap-3 rounded-full border border-orange-400/25 bg-orange-400/10 px-4 py-2 text-[10px] font-bold uppercase tracking-[0.16em] text-orange-300 min-[380px]:text-[11px] min-[380px]:tracking-[0.22em]">
         <span class="relative flex h-2 w-2"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-orange-400 opacity-70"></span><span class="relative inline-flex h-2 w-2 rounded-full bg-orange-400"></span></span>
         {content.badge}
       </div>
@@ -41,11 +41,11 @@ const roleIcons = { backend: Server, frontend: Smartphone, automatizacion: Workf
           })}
         </nav>
       </div>
-      <p class="mb-4 text-sm font-semibold uppercase tracking-[0.28em] text-slate-400">Alexander Polanco / Santo Domingo, RD</p>
-      <h1 class="max-w-4xl text-5xl font-black leading-[0.98] tracking-[-0.05em] text-white sm:text-6xl lg:text-7xl">
+      <p class="mb-4 text-xs font-semibold uppercase tracking-[0.18em] text-slate-400 min-[380px]:text-sm sm:tracking-[0.28em]">Alexander Polanco / Santo Domingo, RD</p>
+      <h1 class="max-w-4xl text-4xl font-black leading-[1.02] tracking-[-0.04em] text-white min-[380px]:text-5xl sm:text-6xl lg:text-7xl [overflow-wrap:anywhere]">
         {content.title} <span class="text-orange-400">{content.highlight}</span>
       </h1>
-      <p class="mt-8 max-w-2xl text-lg leading-8 text-slate-300 sm:text-xl">
+      <p class="mt-6 max-w-2xl text-base leading-7 text-slate-300 sm:mt-8 sm:text-xl sm:leading-8">
         {content.intro}
       </p>
       <div class="mt-6 flex flex-col gap-4 sm:flex-row">
@@ -53,10 +53,10 @@ const roleIcons = { backend: Server, frontend: Smartphone, automatizacion: Workf
         <Button href={content.cv} variant="primary" class="border border-white/15 bg-white/5 text-white hover:border-orange-400/50 hover:bg-white/10" icon={ArrowDown} iconPosition="left" iconSize="w-4 h-4">Descargar CV</Button>
         <a href="/cursos" class="inline-flex min-h-11 items-center justify-center gap-2 px-2 text-sm font-semibold text-slate-200 underline-offset-4 hover:text-orange-300 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-300">Ver cursos <ArrowRight class="h-4 w-4" aria-hidden="true" /></a>
       </div>
-      <div class="mt-8 flex items-center gap-5"><SocialMedia /><span class="h-px w-16 bg-white/15"></span><span class="text-xs text-slate-500">Disponible para colaborar</span></div>
+      <div class="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3"><SocialMedia /><span class="hidden h-px w-16 bg-white/15 sm:block"></span><span class="text-xs text-slate-500">Disponible para colaborar</span></div>
     </div>
 
-    <div class="relative mx-auto w-full max-w-md lg:justify-self-end">
+    <div class="relative mx-auto w-full max-w-[17rem] min-w-0 sm:max-w-md lg:justify-self-end">
       <div class="absolute -inset-8 rounded-[3rem] border border-orange-400/10 bg-orange-400/5 blur-2xl"></div>
       <div class="relative overflow-hidden rounded-[2rem] border border-white/15 bg-slate-900/80 p-3 shadow-2xl shadow-black/40">
         <div class="relative aspect-[4/5] overflow-hidden rounded-[1.35rem] bg-slate-800">
@@ -75,7 +75,7 @@ const roleIcons = { backend: Server, frontend: Smartphone, automatizacion: Workf
     </div>
   </div>
 
-  <div class="mx-auto mt-20 grid max-w-7xl grid-cols-2 gap-3 border-y border-white/10 py-5 sm:grid-cols-4">
+  <div class="mx-auto mt-12 grid max-w-7xl sm:mt-20 grid-cols-2 gap-3 border-y border-white/10 py-5 sm:grid-cols-4">
     {content.stats.map(([value, label], index) => (
       <div class:list={["px-3", { "border-r border-white/10": index < 3, "sm:pl-6": index > 0 }]}><p class="text-xl font-black text-white">{value}</p><p class="mt-1 text-xs uppercase tracking-widest text-slate-500">{label}</p></div>
     ))}
