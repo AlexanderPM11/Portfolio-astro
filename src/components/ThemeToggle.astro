@@ -1,0 +1,38 @@
+---
+import { Sun, Moon } from "lucide-astro";
+
+interface Props {
+  class?: string;
+}
+
+const { class: className = "" } = Astro.props;
+---
+
+<button
+  type="button"
+  data-theme-toggle
+  aria-label="Cambiar a modo claro"
+  title="Cambiar tema"
+  class={`theme-toggle inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white backdrop-blur-sm transition-all duration-300 hover:scale-105 hover:bg-white/20 hover:text-orange-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 ${className}`}
+>
+  <!-- Dark mode shows the sun (the action: go light); light mode shows the moon. -->
+  <Sun class="icon-sun h-5 w-5" stroke="currentColor" aria-hidden="true" />
+  <Moon class="icon-moon h-5 w-5" stroke="currentColor" aria-hidden="true" />
+</button>
+
+<script>
+  const sync = () => {
+    const light = (window as any).__theme?.get() === "light";
+    document.querySelectorAll<HTMLButtonElement>("[data-theme-toggle]").forEach((button) => {
+      button.setAttribute("aria-label", light ? "Cambiar a modo oscuro" : "Cambiar a modo claro");
+      button.setAttribute("aria-pressed", String(light));
+    });
+  };
+
+  document.addEventListener("click", (event) => {
+    const button = (event.target as Element | null)?.closest("[data-theme-toggle]");
+    if (button) (window as any).__theme?.toggle();
+  });
+  document.addEventListener("themechange", sync);
+  sync();
+</script>

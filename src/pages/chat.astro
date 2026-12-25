@@ -2,6 +2,7 @@
 // src/pages/chat.astro
 import "../styles/global.css";
 import Logo from "../assets/img/Logo.png";
+import ThemeScript from "../components/ThemeScript.astro";
 ---
 
 <!doctype html>
@@ -9,6 +10,7 @@ import Logo from "../assets/img/Logo.png";
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <ThemeScript />
     <title>AI Assistant - Alexander Polanco</title>
     <link rel="icon" type="image/svg+xml" href="/favicon_black.png" />
     <style is:global>
@@ -22,25 +24,25 @@ import Logo from "../assets/img/Logo.png";
       .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
       /* Tema Claro (Light Mode overrides) */
-      :root.light-theme body, :root.light-theme main { background-color: #f8fafc !important; color: #0f172a !important; }
-      :root.light-theme aside { background-color: #ffffff !important; border-color: #e2e8f0 !important; }
-      :root.light-theme .chat-item:not(.active-chat) { color: #64748b !important; }
-      :root.light-theme .chat-item:not(.active-chat):hover { background-color: #f1f5f9 !important; color: #0f172a !important; }
-      :root.light-theme .active-chat { background-color: #eff6ff !important; color: #1d4ed8 !important; }
-      :root.light-theme .bot-message { background-color: #ffffff !important; color: #0f172a !important; border: 1px solid #e2e8f0 !important; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
-      :root.light-theme .user-message { box-shadow: 0 2px 4px rgba(249, 115, 22, 0.2); } /* Mantiene el naranja, agrega sombra */
-      :root.light-theme .input-area { background: transparent !important; }
-      :root.light-theme .input-container { background-color: #ffffff !important; border-color: #e2e8f0 !important; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important; }
-      :root.light-theme textarea { color: #0f172a !important; }
-      :root.light-theme textarea::placeholder { color: #94a3b8 !important; }
-      :root.light-theme .sidebar-btn { color: #64748b !important; }
-      :root.light-theme .sidebar-btn:hover { background-color: #f1f5f9 !important; color: #0f172a !important; }
-      :root.light-theme .empty-state-btn { background-color: #ffffff !important; color: #334155 !important; border-color: #e2e8f0 !important; }
-      :root.light-theme .empty-state-btn:hover { background-color: #f8fafc !important; border-color: #cbd5e1 !important; }
-      :root.light-theme .typing-dot { background-color: #94a3b8 !important; }
-      :root.light-theme .disclaimer-text { color: #94a3b8 !important; }
-      :root.light-theme .mobile-header { background-color: rgba(255, 255, 255, 0.9) !important; border-color: #e2e8f0 !important; }
-      :root.light-theme .mobile-header-title { color: #0f172a !important; }
+      :root.light body, :root.light main { background-color: #f8fafc !important; color: #0f172a !important; }
+      :root.light aside { background-color: #ffffff !important; border-color: #e2e8f0 !important; }
+      :root.light .chat-item:not(.active-chat) { color: #64748b !important; }
+      :root.light .chat-item:not(.active-chat):hover { background-color: #f1f5f9 !important; color: #0f172a !important; }
+      :root.light .active-chat { background-color: #eff6ff !important; color: #1d4ed8 !important; }
+      :root.light .bot-message { background-color: #ffffff !important; color: #0f172a !important; border: 1px solid #e2e8f0 !important; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+      :root.light .user-message { box-shadow: 0 2px 4px rgba(249, 115, 22, 0.2); } /* Mantiene el naranja, agrega sombra */
+      :root.light .input-area { background: transparent !important; }
+      :root.light .input-container { background-color: #ffffff !important; border-color: #e2e8f0 !important; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important; }
+      :root.light textarea { color: #0f172a !important; }
+      :root.light textarea::placeholder { color: #94a3b8 !important; }
+      :root.light .sidebar-btn { color: #64748b !important; }
+      :root.light .sidebar-btn:hover { background-color: #f1f5f9 !important; color: #0f172a !important; }
+      :root.light .empty-state-btn { background-color: #ffffff !important; color: #334155 !important; border-color: #e2e8f0 !important; }
+      :root.light .empty-state-btn:hover { background-color: #f8fafc !important; border-color: #cbd5e1 !important; }
+      :root.light .typing-dot { background-color: #94a3b8 !important; }
+      :root.light .disclaimer-text { color: #94a3b8 !important; }
+      :root.light .mobile-header { background-color: rgba(255, 255, 255, 0.9) !important; border-color: #e2e8f0 !important; }
+      :root.light .mobile-header-title { color: #0f172a !important; }
 
       /* Fix para garantizar el layout de escritorio sin depender del JIT de Tailwind */
       #btn-toggle-desktop { display: none; }
@@ -81,9 +83,9 @@ import Logo from "../assets/img/Logo.png";
         margin-top: 1rem;
         margin-bottom: 0.5rem;
       }
-      :root.light-theme .msg-content h1, 
-      :root.light-theme .msg-content h2, 
-      :root.light-theme .msg-content h3 {
+      :root.light .msg-content h1, 
+      :root.light .msg-content h2, 
+      :root.light .msg-content h3 {
         color: #0f172a !important;
       }
       
@@ -95,7 +97,7 @@ import Logo from "../assets/img/Logo.png";
       .msg-content ol { list-style-type: decimal !important; padding-left: 1.25rem !important; margin-top: 0.5rem !important; margin-bottom: 0.5rem !important; }
       .msg-content li { margin-bottom: 0.25rem !important; }
       .msg-content blockquote { border-left: 4px solid #f97316 !important; padding-left: 1rem !important; font-style: italic !important; margin: 0.5rem 0 !important; color: #94a3b8 !important; }
-      :root.light-theme .msg-content blockquote { color: #475569 !important; }
+      :root.light .msg-content blockquote { color: #475569 !important; }
     </style>
   </head>
   <body class="bg-slate-900 text-slate-200 h-screen w-full flex overflow-hidden font-sans">
@@ -122,7 +124,7 @@ import Logo from "../assets/img/Logo.png";
       <div class="p-4 flex flex-col gap-4">
         <div class="flex items-center justify-between mb-2">
           <a href="/" class="block flex-1 min-w-0">
-            <img src={Logo.src} alt="Alexander Polanco Logo" class="h-8 object-contain" />
+            <img src={Logo.src} alt="Alexander Polanco Logo" class="site-logo h-8 object-contain" />
           </a>
         </div>
 
@@ -389,7 +391,7 @@ import Logo from "../assets/img/Logo.png";
         let activeSessionId: string | null = null;
         let isTyping = false;
         let currentLang: 'es' | 'en' = 'es';
-        let isDark = true;
+        let isDark = ((window as any).__theme?.get() ?? 'dark') !== 'light';
 
         // Translations dictionary
         const i18n = {
@@ -407,7 +409,7 @@ import Logo from "../assets/img/Logo.png";
           },
           en: { 
             newChat: "New Chat", back: "Back to Portfolio", history: "Conversations", empty: "No history", 
-            theme: "Dark Mode", export: "Export Chat (PDF)", mail: "Email Alexander", lang: "Español",
+            theme: "Light Mode", export: "Export Chat (PDF)", mail: "Email Alexander", lang: "Español",
             hello: "Hi! I'm the AI Assistant", 
             desc: "I'm here to help you learn more about Alexander's experience and projects. Where should we start?", 
             placeholder: "Type a message...", you: "You", bot: "AI Assistant",
@@ -423,9 +425,6 @@ import Logo from "../assets/img/Logo.png";
         try {
           const stored = localStorage.getItem(STORAGE_KEY);
           if (stored) sessions = JSON.parse(stored);
-          
-          const storedTheme = localStorage.getItem('ai_chat_theme');
-          if (storedTheme === 'light') toggleTheme(false);
           
           const storedLang = localStorage.getItem('ai_chat_lang');
           if (storedLang === 'en') toggleLang();
@@ -734,7 +733,7 @@ import Logo from "../assets/img/Logo.png";
           setText('.t-export', dict.export);
           setText('.t-mail', dict.mail);
           setText('.t-lang', dict.lang);
-          setText('.t-theme', dict.theme);
+          syncThemeUI();
           setText('.t-hello', dict.hello);
           setText('.t-desc', dict.desc);
           if (inputEl) inputEl.placeholder = dict.placeholder;
@@ -752,23 +751,25 @@ import Logo from "../assets/img/Logo.png";
           updateUITexts();
         }
 
-        function toggleTheme(switchValue = true) {
-          if (switchValue) isDark = !isDark;
-          
-          if (isDark) {
-            document.documentElement.classList.remove('light-theme');
-            setText('.t-theme', i18n[currentLang].theme); // "Modo Claro"
-            if(iconTheme) iconTheme.innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
-            localStorage.setItem('ai_chat_theme', 'dark');
-          } else {
-            document.documentElement.classList.add('light-theme');
-            const targetText = currentLang === 'es' ? 'Modo Oscuro' : 'Dark Mode';
-            setText('.t-theme', targetText);
-            if(iconTheme) iconTheme.innerHTML = '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>';
-            localStorage.setItem('ai_chat_theme', 'light');
-          }
+        const SUN_ICON = '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>';
+        const MOON_ICON = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
+
+        // The theme itself (class on <html>, persistence, device default) lives in ThemeScript.
+        // Here we only keep the sidebar button label/icon in sync with it.
+        function syncThemeUI() {
+          isDark = ((window as any).__theme?.get() ?? 'dark') !== 'light';
+          // The button shows the action: while dark it offers light mode, and vice versa.
+          setText('.t-theme', isDark ? i18n[currentLang].theme : (currentLang === 'es' ? 'Modo Oscuro' : 'Dark Mode'));
+          if (iconTheme) iconTheme.innerHTML = isDark ? MOON_ICON : SUN_ICON;
         }
 
+        function toggleTheme(switchValue = true) {
+          if (switchValue) (window as any).__theme?.toggle();
+          syncThemeUI();
+        }
+
+        document.addEventListener('themechange', syncThemeUI);
+        syncThemeUI();
         function exportToPDF() {
           window.print();
         }

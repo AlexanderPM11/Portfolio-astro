@@ -3,6 +3,7 @@ import "../styles/global.css";
 import avatar from "../assets/img/profile-Photoroom.png";
 import { Youtube, Instagram, Facebook, Twitch, Globe, Github } from "lucide-astro";
 import TikTokIcon from "../components/common/TikTokIcon.astro";
+import ThemeScript from "../components/ThemeScript.astro";
 
 const links = [
   {
@@ -63,6 +64,7 @@ const links = [
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width" />
+    <ThemeScript />
     <title>Alexander Polanco | Mis redes</title>
     <meta
       name="description"
@@ -80,7 +82,7 @@ const links = [
     <meta property="og:type" content="website" />
   </head>
   <body
-    class="relative min-h-screen overflow-x-hidden bg-[#080b12] text-white antialiased selection:bg-orange-500/30"
+    class="relative min-h-screen overflow-x-hidden bg-surface text-white antialiased selection:bg-orange-500/30"
   >
     <!-- Fondo: resplandores y rejilla, igual que la portada -->
     <div
@@ -88,7 +90,7 @@ const links = [
     >
     </div>
     <div
-      class="pointer-events-none fixed inset-0 -z-10 opacity-30 [background-image:linear-gradient(rgba(255,255,255,0.045)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.045)_1px,transparent_1px)] [background-size:64px_64px] [mask-image:linear-gradient(to_bottom,black,transparent_85%)]"
+      class="pointer-events-none fixed inset-0 -z-10 opacity-30 [background-image:linear-gradient(color-mix(in_oklab,var(--color-white)_4.5%,transparent)_1px,transparent_1px),linear-gradient(90deg,color-mix(in_oklab,var(--color-white)_4.5%,transparent)_1px,transparent_1px)] [background-size:64px_64px] [mask-image:linear-gradient(to_bottom,black,transparent_85%)]"
     >
     </div>
 

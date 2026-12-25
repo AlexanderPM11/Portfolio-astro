@@ -3,6 +3,7 @@ import { Youtube, Instagram, Facebook, Twitch, Menu, X, MessageCircle } from "lu
 import TikTokIcon from "./common/TikTokIcon.astro";
 import Logo from "../assets/img/Logo.png";
 import Button from "./common/Button.astro";
+import ThemeToggle from "./ThemeToggle.astro";
 import { homeFor } from "../data/roles";
 
 const pathname = Astro.url.pathname.replace(/\/+$/, "") || "/";
@@ -47,7 +48,7 @@ const socials = [
         class="flex items-center"
         onclick="window.scrollTo({top: 0, behavior: 'smooth'})"
       >
-        <img src={Logo.src} alt="Logo" class="h-10" />
+        <img src={Logo.src} alt="Logo" class="site-logo h-10" />
       </a>
     </div>
 
@@ -91,7 +92,7 @@ const socials = [
 
     <!-- Botón Hamburguesa -->
     <!-- Cuenta: invitado ve "Acceder"; con sesion, circulo de perfil con menu (se rellena con /api/auth/me) -->
-    <div class="relative ml-auto mr-3 xl:ml-4 xl:mr-0 2xl:ml-6" data-account>
+    <div class="relative ml-auto mr-3 xl:ml-4 xl:mr-3 2xl:ml-6" data-account>
       <a
         data-account-guest
         href="/acceso"
@@ -131,6 +132,8 @@ const socials = [
       </div>
     </div>
 
+    <ThemeToggle class="mr-3 xl:mr-0" />
+
     <button
       id="menu-toggle"
       type="button"
@@ -156,8 +159,10 @@ const socials = [
       class="flex items-center"
       onclick="window.scrollTo({top: 0, behavior: 'smooth'})"
     >
-      <img src={Logo.src} alt="Logo" class="h-10" />
+      <img src={Logo.src} alt="Logo" class="site-logo h-10" />
     </a>
+    <!-- Tema (el botón de la barra queda tapado por el menú) -->
+    <ThemeToggle class="absolute top-6 right-20 xl:hidden" />
     <!-- Botón cerrar -->
     <button
       id="menu-close"

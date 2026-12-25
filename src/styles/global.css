@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./theme.css";
 @import "swiper/css/pagination";
 @import "swiper/css/scrollbar";
 @import "swiper/css";
@@ -30,7 +31,7 @@
 
 /* Estilo base para todos los nav-links */
 .nav-link {
-    color: white;
+    color: var(--color-white, #fff);
     font-size: 15px;
     font-weight: 500;
     position: relative;
@@ -72,7 +73,7 @@
 }
 
 .mobile-link {
-    color: white;
+    color: var(--color-white, #fff);
     font-size: 14px;
     font-weight: 500;
     padding: 0.5rem 1rem;
@@ -84,7 +85,7 @@
 
 .mobile-link:hover {
     color: #f97316;
-    background-color: rgba(31, 41, 55, 0.3);
+    background-color: color-mix(in oklab, var(--color-gray-800, #1f2937) 30%, transparent);
 }
 
 .mobile-link.active {
@@ -122,7 +123,7 @@
 
 .project-content li {
     margin: 0.5rem 0;
-    color: #d1d5db;
+    color: var(--color-gray-300, #d1d5db);
     line-height: 1.75;
 }
 
@@ -192,7 +193,7 @@
 .project-content figcaption,
 .project-content cite,
 .project-content h6 {
-    color: white;
+    color: var(--color-white, #fff);
     margin-top: 2rem;
     margin-bottom: 1rem;
 }
@@ -202,22 +203,22 @@
     font-weight: 700;
 }
 .project-content p {
-    color: #d1d5db;
+    color: var(--color-gray-300, #d1d5db);
     margin-bottom: 1rem;
     line-height: 1.75;
 }
 
 .project-content strong {
-    color: white;
+    color: var(--color-white, #fff);
 }
 
 .project-content a {
-    color: #fb923c;
+    color: var(--color-orange-400, #fb923c);
     text-decoration: none;
 }
 
 .project-content a:hover {
-    color: #fdba74;
+    color: var(--color-orange-300, #fdba74);
 }
 
 .project-content img {
@@ -233,13 +234,14 @@
     align-items: center;
     gap: 0.5rem;
     padding: 0.75rem 1.5rem;
-    background-color: #1f2937;
+    background-color: var(--color-gray-800, #1f2937);
+    color: var(--color-white, #fff);
     border-radius: 0.5rem;
     transition: background-color 0.3s;
 }
 
 .btn-github:hover {
-    background-color: #374151;
+    background-color: var(--color-gray-700, #374151);
 }
 
 .btn-live {
@@ -261,13 +263,13 @@
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    color: #fb923c;
+    color: var(--color-orange-400, #fb923c);
     text-decoration: none;
     transition: color 0.3s;
 }
 
 .back-link:hover {
-    color: #fdba74;
+    color: var(--color-orange-300, #fdba74);
 }
 
 /* End Wordpress */

@@ -3,6 +3,7 @@ import BackToTop from "../components/BackToTop.astro";
 import Footer from "../components/Footer.astro";
 import Header from "../components/Header.astro";
 import InquiryDock from "../components/inquiry/InquiryDock.astro";
+import ThemeScript from "../components/ThemeScript.astro";
 import "../styles/global.css";
 
 interface Props {
@@ -37,6 +38,7 @@ const twitterDescription = description ?? DEFAULT_TWITTER_DESCRIPTION;
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width" />
+    <ThemeScript />
     <link rel="icon" type="image/svg+xml" href="/favicon_black.png" />
     <meta name="generator" content={Astro.generator} />
     <title>{pageTitle}</title>
@@ -108,7 +110,7 @@ const twitterDescription = description ?? DEFAULT_TWITTER_DESCRIPTION;
       // Crear modal
       const modal = document.createElement("div");
       modal.className =
-        "fixed inset-0 bg-black/70 backdrop-blur-md flex items-center justify-center z-[999] opacity-0 pointer-events-none transition-opacity duration-300";
+        "theme-dark fixed inset-0 bg-black/70 backdrop-blur-md flex items-center justify-center z-[999] opacity-0 pointer-events-none transition-opacity duration-300";
       modal.innerHTML = `
       <div id="lightbox-container" 
         class="relative max-w-5xl max-h-[90vh] p-4 rounded-2xl border border-white/10 

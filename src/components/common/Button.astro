@@ -29,7 +29,7 @@ const baseStyles =
 const variants = {
   primary: "bg-blue-700 text-white hover:bg-blue-800",
   secondary:
-    "border border-white text-white hover:bg-white hover:text-blue-700",
+    "border border-white text-white hover:bg-white/90 hover:text-surface",
 };
 
 // Rel para links externos
@@ -40,7 +40,7 @@ const relAttr = target === "_blank" ? "noopener noreferrer" : undefined;
   href={href}
   target={target}
   rel={relAttr}
-  class={`${baseStyles} ${variants[variant]} ${className}`}
+  class={`${baseStyles} ${variants[variant]} ${variant === "primary" && !className.includes("bg-") ? "btn-solid" : ""} ${className}`}
 >
   {
     IconComponent && iconPosition === "left" && (
