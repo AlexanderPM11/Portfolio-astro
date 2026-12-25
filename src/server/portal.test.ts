@@ -49,6 +49,21 @@ describe('portal data helpers', () => {
     assert.ok(urls.at(-1)?.endsWith('/api/portal/courses/a%20b'));
   });
 
+  it('keeps lessonCount/totalMinutes and falls back to computing them', async () => {
+    answer = () => json(200, [{ slug: 'a', lessonCount: 4, totalMinutes: 200 }, { slug: 'b' }]);
+    const list = await listCourses(req);
+    assert.deepEqual([list[0].lessonCount, list[0].totalMinutes], [4, 200]);
+    assert.deepEqual([list[1].lessonCount, list[1].totalMinutes], [0, 0]);
+
+    const modules = [{ id: 1, position: 1, title: 'M', lessons: [{ durationMinutes: 10 }, { durationMinutes: null }] }];
+    answer = () => json(200, { course: { slug: 'x' }, modules, progress: { completed: 0, total: 2, percent: 0 }, lastLessonId: null });
+    const computed = await getCourse(req, 'x');
+    assert.deepEqual([computed?.lessonCount, computed?.totalMinutes], [2, 10]);
+    answer = () => json(200, { course: { slug: 'x' }, modules, lessonCount: 7, totalMinutes: 90, progress: { completed: 0, total: 2, percent: 0 }, lastLessonId: null });
+    const sent = await getCourse(req, 'x');
+    assert.deepEqual([sent?.lessonCount, sent?.totalMinutes], [7, 90]);
+  });
+
   it('rejects a malformed detail body', async () => {
     answer = () => json(200, { nope: true });
     await assert.rejects(getCourse(req, 'x'), ApiError);

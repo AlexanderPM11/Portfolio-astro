@@ -7,7 +7,7 @@ export type EditorState = CourseDetail & { slug: string };
 
 export const state: EditorState = {
   slug: '',
-  course: { slug: '', title: '', summary: '', description: '', level: 'inicial', published: false },
+  course: { slug: '', title: '', summary: '', description: '', level: 'inicial', published: false, area: 'backend', outcome: '', audience: '', requirements: [], price: null },
   modules: [],
   files: [],
   enrollments: [],

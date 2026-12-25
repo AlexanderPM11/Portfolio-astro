@@ -5,6 +5,7 @@ import ProgressBar from "../../components/portal/ProgressBar.astro";
 import { currentUser } from "../../server/api";
 import { getCourse, safeJson } from "../../server/portal";
 import { redirect } from "../../server/constants";
+import { formatDuration } from "../../util/lessonNav";
 
 export const prerender = false;
 
@@ -33,6 +34,11 @@ const data = safeJson({
   progress,
   lastLessonId: detail.lastLessonId,
 });
+const total = formatDuration(detail.totalMinutes);
+const metaParts = [
+  detail.lessonCount > 0 ? `${detail.lessonCount} ${detail.lessonCount === 1 ? "lección" : "lecciones"}` : "",
+  total ? `${total} en total` : "",
+].filter(Boolean);
 ---
 
 <Layout title={`${course.title} | Mi portal`} noindex>
@@ -48,6 +54,9 @@ const data = safeJson({
               {!course.published && user.role === "admin" && <span class="text-sm text-orange-300">Borrador: solo lo ves tú como administrador.</span>}
             </div>
             <h1 class="mt-1 break-words text-2xl font-black tracking-tight sm:text-3xl">{course.title}</h1>
+            <p class="mt-1 text-sm text-slate-300" hidden={metaParts.length === 0} id="pl-course-meta">
+              <span>{metaParts.join(" · ")}</span><span id="pl-remaining"></span>
+            </p>
           </div>
           <div class="w-full md:w-72">
             <div class="mb-1.5 flex justify-between text-xs text-slate-300">

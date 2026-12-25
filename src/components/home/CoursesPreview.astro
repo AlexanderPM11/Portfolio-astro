@@ -35,11 +35,14 @@ const chip =
     </div>
 
     {
-      courses.length === 0 ? (
-        <p class="mt-8 text-slate-300">Estoy preparando los primeros cursos. Escríbeme si quieres que te avise.</p>
-      ) : (
+      courses.length === 0 && (
+        <p id="cursos-none" class="mt-8 text-slate-300">Estoy preparando los primeros cursos. Escríbeme si quieres que te avise.</p>
+      )
+    }
+    {
+      (
         <>
-          <div class="mt-8 flex flex-wrap gap-2" role="group" aria-label="Filtrar cursos">
+          <div class:list={["mt-8 flex-wrap gap-2", courses.length === 0 ? "hidden" : "flex"]} role="group" aria-label="Filtrar cursos" data-chips>
             <button type="button" data-filter="" aria-pressed="true" class={chip}>Últimos</button>
             {areas.length > 1 &&
               areas.map((area) => (
@@ -52,7 +55,7 @@ const chip =
             {courses.map((course) => {
               const price = formatPrice(course.data.price);
               return (
-                <li data-preview-course data-area={course.data.area}>
+                <li data-preview-course data-area={course.data.area} data-slug={course.slug} data-avail={course.data.availability}>
                   <a
                     href={`/cursos/${course.slug}`}
                     class="group flex h-full flex-col rounded-3xl border border-white/10 bg-white/[0.035] p-6 transition hover:border-orange-400/40 hover:bg-orange-400/[0.05] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-orange-300"
@@ -96,34 +99,144 @@ const chip =
 </section>
 
 <script>
+  import { areaLabels, formatPrice, levelLabels, type CourseArea, type CourseLevel } from "../../util/courses";
+
   const root = document.querySelector<HTMLElement>("[data-courses-preview]");
   if (root) {
     const LIMIT = 3;
-    const filters = [...root.querySelectorAll<HTMLButtonElement>("[data-filter]")];
+    const AVAIL_ORDER: Record<string, number> = { available: 0, upcoming: 1, closed: 2 };
+    const chipsBox = root.querySelector<HTMLElement>("[data-chips]")!;
+    let filters = [...root.querySelectorAll<HTMLButtonElement>("[data-filter]")];
     const mineTab = root.querySelector<HTMLButtonElement>("[data-mine-tab]")!;
     const list = root.querySelector<HTMLElement>("#cursos-list")!;
     const empty = root.querySelector<HTMLElement>("#cursos-empty")!;
+    const none = root.querySelector<HTMLElement>("#cursos-none");
     const mine = root.querySelector<HTMLElement>("#cursos-mine")!;
-    const cards = [...root.querySelectorAll<HTMLElement>("[data-preview-course]")];
+    let cards = [...root.querySelectorAll<HTMLElement>("[data-preview-course]")];
+    let currentArea = "";
 
     const press = (active: HTMLButtonElement) =>
       [...filters, mineTab].forEach((button) => button.setAttribute("aria-pressed", String(button === active)));
 
     const apply = (area: string) => {
+      currentArea = area;
       mine.hidden = true;
       list.hidden = false;
       const matching = cards.filter((card) => !area || card.dataset.area === area);
       cards.forEach((card) => (card.hidden = !matching.slice(0, LIMIT).includes(card)));
-      empty.hidden = matching.length > 0;
+      empty.hidden = matching.length > 0 || cards.length === 0;
     };
 
-    filters.forEach((button) =>
+    const bindChip = (button: HTMLButtonElement) =>
       button.addEventListener("click", () => {
         press(button);
         apply(button.dataset.filter ?? "");
-      }),
-    );
+      });
+    filters.forEach(bindChip);
     apply("");
+
+    // Courses published from the admin: appended to the static cards without touching them.
+    type PublicCourse = {
+      slug: string;
+      title: string;
+      summary: string;
+      area: string;
+      level: string;
+      price: { amount: number; currency: string } | null;
+    };
+    const tone = "border-green-400/30 bg-green-400/10 text-green-300";
+    const buildCard = (course: PublicCourse, arrow: Element | null) => {
+      const item = document.createElement("li");
+      item.dataset.previewCourse = "";
+      item.dataset.area = course.area;
+      item.dataset.slug = course.slug;
+      item.dataset.avail = "available";
+      const link = document.createElement("a");
+      link.href = `/cursos/${encodeURIComponent(course.slug)}`;
+      link.className =
+        "group flex h-full flex-col rounded-3xl border border-white/10 bg-white/[0.035] p-6 transition hover:border-orange-400/40 hover:bg-orange-400/[0.05] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-orange-300";
+      const head = document.createElement("div");
+      head.className = "flex items-center justify-between gap-3";
+      const area = document.createElement("span");
+      area.className = "text-xs font-semibold uppercase tracking-wider text-orange-300";
+      area.textContent = areaLabels[course.area as CourseArea];
+      const badge = document.createElement("span");
+      badge.className = `rounded-full border px-2.5 py-0.5 text-xs font-semibold ${tone}`;
+      badge.textContent = "Disponible";
+      head.append(area, badge);
+      const title = document.createElement("h3");
+      title.className = "mt-3 text-xl font-bold";
+      title.textContent = course.title;
+      const summary = document.createElement("p");
+      summary.className = "mt-2 flex-1 text-sm leading-6 text-slate-300";
+      summary.textContent = course.summary;
+      const foot = document.createElement("p");
+      foot.className = "mt-4 flex items-center justify-between text-sm text-slate-400";
+      const price = formatPrice(course.price ?? undefined);
+      const meta = document.createElement("span");
+      meta.textContent = `${levelLabels[course.level as CourseLevel]}${price ? ` · ${price}` : ""}`;
+      const cta = document.createElement("span");
+      cta.className = "inline-flex items-center gap-1 font-semibold text-orange-300";
+      cta.append(document.createTextNode("Ver curso "));
+      if (arrow) cta.append(arrow.cloneNode(true));
+      foot.append(meta, cta);
+      link.append(head, title, summary, foot);
+      item.append(link);
+      return item;
+    };
+
+    const controller = new AbortController();
+    const abort = setTimeout(() => controller.abort(), 8000);
+    fetch("/api/public/courses", { credentials: "same-origin", signal: controller.signal })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (!Array.isArray(data)) return;
+        const known = new Set(cards.map((card) => card.dataset.slug));
+        const arrow = root.querySelector("[data-preview-course] a > p > span:last-child svg");
+        const fresh = (data as PublicCourse[])
+          .filter(
+            (course) =>
+              course &&
+              typeof course.slug === "string" &&
+              typeof course.title === "string" &&
+              course.area in areaLabels &&
+              course.level in levelLabels &&
+              !known.has(course.slug),
+          )
+          .map((course) => buildCard({ ...course, summary: String(course.summary ?? "") }, arrow));
+        if (fresh.length === 0) return;
+        // Available first, otherwise the existing order (static first, then newest portal courses).
+        cards = [...cards, ...fresh]
+          .map((card, index) => ({ card, index }))
+          .sort(
+            (a, b) =>
+              (AVAIL_ORDER[a.card.dataset.avail ?? "closed"] ?? 2) - (AVAIL_ORDER[b.card.dataset.avail ?? "closed"] ?? 2) ||
+              a.index - b.index,
+          )
+          .map(({ card }) => card);
+        list.replaceChildren(...cards);
+        none?.remove();
+        chipsBox.classList.replace("hidden", "flex");
+        const areas = new Set(cards.map((card) => card.dataset.area));
+        if (areas.size > 1) {
+          const have = new Set(filters.map((button) => button.dataset.filter));
+          for (const area of areas) {
+            if (!area || have.has(area) || !(area in areaLabels)) continue;
+            const button = document.createElement("button");
+            button.type = "button";
+            button.dataset.filter = area;
+            button.setAttribute("aria-pressed", "false");
+            button.className = filters[0].className;
+            button.textContent = areaLabels[area as CourseArea];
+            chipsBox.insertBefore(button, mineTab);
+            filters.push(button);
+            bindChip(button);
+          }
+        }
+        apply(currentArea);
+      })
+      .catch(() => {})
+      .finally(() => clearTimeout(abort));
 
     mineTab.addEventListener("click", () => {
       press(mineTab);

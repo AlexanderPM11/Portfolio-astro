@@ -127,6 +127,23 @@ export const filterOptions = (courses: Course[]) => {
   return { areas, levels, show: areas.length > 1 || levels.length > 1 };
 };
 
+const availabilityOrder = { available: 0, upcoming: 1, closed: 2 } as const;
+
+// Static courses win on a slug collision; available courses first, otherwise the given order is kept
+// (static in file order, then portal courses newest first as the API returns them).
+export const mergeCatalog = <T extends Course>(statics: T[], extra: T[]): T[] => {
+  const seen = new Set(statics.map((course) => course.slug));
+  const merged = [...statics, ...extra.filter((course) => !seen.has(course.slug))];
+  return merged
+    .map((course, index) => ({ course, index }))
+    .sort(
+      (a, b) =>
+        availabilityOrder[a.course.data.availability ?? 'closed'] -
+          availabilityOrder[b.course.data.availability ?? 'closed'] || a.index - b.index,
+    )
+    .map(({ course }) => course);
+};
+
 export const coursesForArea = (courses: Course[], area: string): Course[] =>
   courses.filter((course) => course.data.area === area);
 

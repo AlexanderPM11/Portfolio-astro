@@ -20,6 +20,11 @@ try {
 }
 const mine = courses.filter((course) => course.access === "active");
 const catalog = courses.filter((course) => course.access !== "active");
+const levels: Record<string, string> = { inicial: "Inicial", intermedio: "Intermedio", avanzado: "Avanzado" };
+const levelList = [...new Set(courses.map((course) => course.level))].sort(
+  (a, b) => Object.keys(levels).indexOf(a) - Object.keys(levels).indexOf(b),
+);
+const chip = "inline-flex min-h-11 items-center rounded-full border border-white/15 px-4 text-sm font-semibold text-gray-200 hover:border-orange-400/60 aria-pressed:border-orange-400 aria-pressed:bg-orange-500/20 aria-pressed:text-orange-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400";
 const link = "inline-flex min-h-11 items-center rounded-xl border px-4 text-sm font-semibold";
 ---
 
@@ -46,8 +51,23 @@ const link = "inline-flex min-h-11 items-center rounded-xl border px-4 text-sm f
         </p>
       )}
 
-      <section aria-labelledby="mis-cursos" class="mt-12">
+      {courses.length > 0 && (
+        <div id="portal-filters" class="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div class="w-full sm:max-w-sm">
+            <label for="portal-search" class="sr-only">Buscar cursos</label>
+            <input id="portal-search" type="search" autocomplete="off" placeholder="Buscar cursos por título o resumen" class="min-h-11 w-full rounded-xl border border-white/15 bg-white/[0.04] px-4 text-sm text-white placeholder:text-slate-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400" />
+          </div>
+          <div role="group" aria-label="Filtrar por nivel" class="flex flex-wrap gap-2">
+            <button type="button" data-level-chip="" aria-pressed="true" class={chip}>Todos</button>
+            {levelList.map((level) => <button type="button" data-level-chip={level} aria-pressed="false" class={chip}>{levels[level] ?? level}</button>)}
+          </div>
+        </div>
+        <p id="portal-count" role="status" aria-live="polite" class="mt-3 text-sm text-slate-300"></p>
+      )}
+
+      <section aria-labelledby="mis-cursos" class="mt-12" data-portal-section>
         <h2 id="mis-cursos" class="text-xl font-bold">Mis cursos</h2>
+        <p data-section-empty hidden class="mt-3 rounded-2xl border border-dashed border-white/15 p-6 text-slate-300">Ningún curso coincide con tu búsqueda.</p>
         {mine.length === 0 ? (
           <p class="mt-3 rounded-2xl border border-dashed border-white/15 p-6 text-slate-300">
             Todavía no tienes cursos activos. Solicita acceso a uno del catálogo y lo verás aquí en cuanto lo apruebe.
@@ -59,8 +79,9 @@ const link = "inline-flex min-h-11 items-center rounded-xl border px-4 text-sm f
         )}
       </section>
 
-      <section aria-labelledby="catalogo" class="mt-14">
+      <section aria-labelledby="catalogo" class="mt-14" data-portal-section>
         <h2 id="catalogo" class="text-xl font-bold">Catálogo</h2>
+        <p data-section-empty hidden class="mt-3 rounded-2xl border border-dashed border-white/15 p-6 text-slate-300">Ningún curso coincide con tu búsqueda.</p>
         {catalog.length === 0 ? (
           <p class="mt-3 rounded-2xl border border-dashed border-white/15 p-6 text-slate-300">No hay más cursos publicados por ahora.</p>
         ) : (

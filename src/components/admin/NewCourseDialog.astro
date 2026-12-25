@@ -13,15 +13,25 @@ import { btnPrimary, btnSecondary, dialog, hint, input, label } from "./classes"
       <label for="nc-summary" class={label}>Resumen</label>
       <textarea id="nc-summary" name="summary" rows="3" maxlength="600" class={input}></textarea>
     </div>
-    <div>
-      <label for="nc-level" class={label}>Nivel</label>
-      <select id="nc-level" name="level" class={input}>
-        <option value="inicial">Inicial</option>
-        <option value="intermedio">Intermedio</option>
-        <option value="avanzado">Avanzado</option>
-      </select>
-      <p class={hint}>Se crea como borrador; lo publicas cuando tenga contenido.</p>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <label for="nc-area" class={label}>Área</label>
+        <select id="nc-area" name="area" class={input}>
+          <option value="automatizacion">Automatización e IA</option>
+          <option value="backend" selected>Backend</option>
+          <option value="frontend">Frontend y móvil</option>
+        </select>
+      </div>
+      <div>
+        <label for="nc-level" class={label}>Nivel</label>
+        <select id="nc-level" name="level" class={input}>
+          <option value="inicial">Inicial</option>
+          <option value="intermedio">Intermedio</option>
+          <option value="avanzado">Avanzado</option>
+        </select>
+      </div>
     </div>
+    <p class={hint}>Se crea como borrador; lo publicas cuando tenga contenido.</p>
     <p id="nc-error" role="alert" class="hidden text-sm text-red-300"></p>
     <div class="flex flex-wrap justify-end gap-3 pt-2">
       <button type="button" id="nc-cancel" class={btnSecondary}>Cancelar</button>

@@ -1,5 +1,6 @@
 import type { AdminCourse, PendingRow } from '../../server/admin.ts';
 import { badge, btnAccent, btnPrimary, btnSecondary } from '../../components/admin/classes.ts';
+import { areaLabel, filterAndSort, formatPrice, type SortKey, type StatusFilter } from './course-fields.ts';
 import { api, byId, clear, debounce, errorMessage, h, levelLabel, publishedBadge, toast } from './ui.ts';
 
 const data = JSON.parse(byId('admin-data').textContent ?? '{}') as { courses: AdminCourse[]; pending: PendingRow[] };
@@ -70,6 +71,9 @@ const list = byId('courses-list');
 const empty = byId('courses-empty');
 const search = byId<HTMLInputElement>('course-search');
 const status = byId('courses-status');
+const sortSelect = byId<HTMLSelectElement>('course-sort');
+const statusButtons = [...document.querySelectorAll<HTMLButtonElement>('#status-filter [data-status]')];
+let statusFilter: StatusFilter = 'all';
 
 const count = (value: number, label: string, tone = '') =>
   h('div', { class: 'rounded-xl bg-white/5 px-2 py-2 text-center' }, h('p', { class: `text-lg font-bold tabular-nums ${tone}` }, value), h('p', { class: 'text-[11px] uppercase tracking-wide text-gray-400' }, label));
@@ -82,7 +86,18 @@ const togglePublish = async (course: AdminCourse) => {
   try {
     await api(`/admin/courses/${encodeURIComponent(course.slug)}`, {
       method: 'PUT',
-      body: { title: course.title, summary: course.summary, description: course.description, level: course.level, published: next },
+      body: {
+        title: course.title,
+        summary: course.summary,
+        description: course.description,
+        level: course.level,
+        area: course.area ?? 'backend',
+        outcome: course.outcome ?? '',
+        audience: course.audience ?? '',
+        requirements: course.requirements ?? [],
+        price: course.price ?? null,
+        published: next,
+      },
     });
     toast(next ? 'Curso publicado.' : 'Curso pasado a borrador.');
   } catch (error) {
@@ -94,8 +109,7 @@ const togglePublish = async (course: AdminCourse) => {
 };
 
 const renderCourses = () => {
-  const term = search.value.trim().toLowerCase();
-  const shown = courses.filter((course) => !term || course.title.toLowerCase().includes(term) || course.slug.toLowerCase().includes(term));
+  const shown = filterAndSort(courses, search.value, statusFilter, sortSelect.value as SortKey);
   clear(list);
   for (const course of shown) {
     const toggle = h('button', { type: 'button', role: 'switch', 'aria-checked': String(course.published), class: btnSecondary, 'aria-label': `Publicado: ${course.title}` }, course.published ? 'Pasar a borrador' : 'Publicar');
@@ -108,7 +122,14 @@ const renderCourses = () => {
           'div',
           { class: 'flex flex-wrap items-start justify-between gap-2' },
           h('h3', { class: 'min-w-0 text-lg font-bold' }, h('a', { href: `/admin/${encodeURIComponent(course.slug)}`, class: 'hover:text-orange-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500' }, course.title)),
-          h('div', { class: 'flex gap-2' }, h('span', { class: badge.info }, levelLabel(course.level)), publishedBadge(course.published)),
+          h(
+            'div',
+            { class: 'flex flex-wrap gap-2' },
+            h('span', { class: badge.info }, areaLabel(course.area)),
+            h('span', { class: badge.muted }, levelLabel(course.level)),
+            formatPrice(course.price) ? h('span', { class: badge.warn }, formatPrice(course.price)) : null,
+            publishedBadge(course.published),
+          ),
         ),
         h('div', { class: 'grid grid-cols-4 gap-2' }, count(course.modules, 'Módulos'), count(course.lessons, 'Lecciones'), count(course.students, 'Alumnos'), count(course.pending, 'Pendientes', course.pending > 0 ? 'text-amber-300' : '')),
         h('div', { class: 'mt-auto flex flex-wrap gap-2' }, h('a', { href: `/admin/${encodeURIComponent(course.slug)}`, class: btnAccent }, 'Editar'), toggle),
@@ -117,11 +138,19 @@ const renderCourses = () => {
   }
   const none = shown.length === 0;
   empty.classList.toggle('hidden', !none);
-  empty.textContent = courses.length === 0 ? 'Aún no has creado cursos. Pulsa «Nuevo curso» para empezar.' : 'Ningún curso coincide con la búsqueda.';
+  empty.textContent = courses.length === 0 ? 'Aún no has creado cursos. Pulsa «Nuevo curso» para empezar.' : 'Ningún curso coincide con los filtros.';
   status.textContent = `${shown.length} cursos`;
 };
 
 search.addEventListener('input', debounce(renderCourses, 120));
+sortSelect.addEventListener('change', renderCourses);
+for (const button of statusButtons) {
+  button.addEventListener('click', () => {
+    statusFilter = (button.dataset.status as StatusFilter) ?? 'all';
+    statusButtons.forEach((other) => other.setAttribute('aria-pressed', String(other === button)));
+    renderCourses();
+  });
+}
 
 // ---- new course dialog ---------------------------------------------------------------------------
 
@@ -155,7 +184,7 @@ form.addEventListener('submit', async (event) => {
   try {
     const created = await api<{ slug: string }>('/admin/courses', {
       method: 'POST',
-      body: { title, summary: String(values.get('summary') ?? '').trim(), level: String(values.get('level') ?? 'inicial') },
+      body: { title, summary: String(values.get('summary') ?? '').trim(), level: String(values.get('level') ?? 'inicial'), area: String(values.get('area') ?? 'backend') },
     });
     location.assign(`/admin/${encodeURIComponent(created.slug)}`);
   } catch (error) {

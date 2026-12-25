@@ -3,6 +3,7 @@ import Layout from "../layouts/Layout.astro";
 import Button from "../components/common/Button.astro";
 import { Home, BookOpen, ArrowLeft } from "lucide-astro";
 
+export const prerender = false;
 Astro.response.status = 404;
 ---
 

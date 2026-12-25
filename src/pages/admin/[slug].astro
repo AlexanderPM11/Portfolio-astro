@@ -4,6 +4,7 @@ import BulkDialog from "../../components/admin/BulkDialog.astro";
 import LessonDialog from "../../components/admin/LessonDialog.astro";
 import ToastRegion from "../../components/admin/ToastRegion.astro";
 import { btnAccent, btnDanger, btnPrimary, btnSecondary, card, hint, input, label, sectionTitle } from "../../components/admin/classes";
+import { AREAS } from "../../scripts/admin/course-fields";
 import type { CourseDetail } from "../../server/admin";
 import { failureResponse, getCourseDetail, requireAdmin, safeJson } from "../../server/admin";
 
@@ -34,6 +35,7 @@ const tabs = [
 ];
 const tabClass =
   "relative inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 border-transparent px-4 text-sm font-semibold text-gray-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 aria-selected:border-orange-400 aria-selected:text-orange-300";
+const areas = AREAS;
 const countClass = "rounded-full bg-white/10 px-2 py-0.5 text-xs tabular-nums text-gray-200";
 ---
 
@@ -46,7 +48,10 @@ const countClass = "rounded-full bg-white/10 px-2 py-0.5 text-xs tabular-nums te
           <h1 id="course-title" class="min-w-0 break-words text-3xl font-black tracking-tight sm:text-4xl">{course.title}</h1>
           <span id="course-badge"></span>
         </div>
-        <a href={`/portal/${encodeURIComponent(course.slug)}`} class={btnSecondary}>Ver en el portal</a>
+        <div class="flex flex-wrap gap-3">
+          <a id="catalog-link" href={`/cursos/${encodeURIComponent(course.slug)}`} target="_blank" rel="noopener" class:list={[btnSecondary, { hidden: !course.published }]}>Ver en el catálogo<span class="sr-only"> (se abre en una pestaña nueva)</span></a>
+          <a href={`/portal/${encodeURIComponent(course.slug)}`} class={btnSecondary}>Ver en el portal</a>
+        </div>
       </div>
 
       <div class="mt-6 overflow-x-auto border-b border-white/10">
@@ -91,7 +96,8 @@ const countClass = "rounded-full bg-white/10 px-2 py-0.5 text-xs tabular-nums te
           <h2 class={sectionTitle}>Datos del curso</h2>
           <div>
             <label for="d-title" class={label}>Título</label>
-            <input id="d-title" required minlength="3" maxlength="120" value={course.title} class={input} />
+            <input id="d-title" required minlength="3" maxlength="120" value={course.title} aria-describedby="d-title-error" class={input} />
+            <p id="d-title-error" class="mt-1 hidden text-xs text-red-300"></p>
           </div>
           <div>
             <label for="d-summary" class={label}>Resumen</label>
@@ -108,14 +114,66 @@ const countClass = "rounded-full bg-white/10 px-2 py-0.5 text-xs tabular-nums te
                 {["inicial", "intermedio", "avanzado"].map((level) => <option value={level} selected={course.level === level}>{level[0].toUpperCase() + level.slice(1)}</option>)}
               </select>
             </div>
-            <label class="flex min-h-11 items-center gap-3 self-end text-gray-200">
+            <div>
+              <label for="d-area" class={label}>Área</label>
+              <select id="d-area" class={input}>
+                {areas.map((area) => <option value={area.value} selected={(course.area ?? "backend") === area.value}>{area.label}</option>)}
+              </select>
+            </div>
+          </div>
+          <div>
+            <div class="flex items-baseline justify-between gap-3">
+              <label for="d-outcome" class={label}>Qué aprenderá el alumno</label>
+              <span id="d-outcome-count" class="text-xs tabular-nums text-gray-400" aria-hidden="true"></span>
+            </div>
+            <textarea id="d-outcome" rows="3" maxlength="300" aria-describedby="d-outcome-error" class={input}>{course.outcome ?? ""}</textarea>
+            <p id="d-outcome-error" class="mt-1 hidden text-xs text-red-300"></p>
+          </div>
+          <div>
+            <div class="flex items-baseline justify-between gap-3">
+              <label for="d-audience" class={label}>Para quién es</label>
+              <span id="d-audience-count" class="text-xs tabular-nums text-gray-400" aria-hidden="true"></span>
+            </div>
+            <textarea id="d-audience" rows="2" maxlength="300" aria-describedby="d-audience-error" class={input}>{course.audience ?? ""}</textarea>
+            <p id="d-audience-error" class="mt-1 hidden text-xs text-red-300"></p>
+          </div>
+          <div>
+            <label for="d-requirements" class={label}>Requisitos</label>
+            <textarea id="d-requirements" rows="4" aria-describedby="d-requirements-hint d-requirements-error" class={input}>{(course.requirements ?? []).join("\n")}</textarea>
+            <p id="d-requirements-hint" class={hint}>Uno por línea. Máximo 10, de hasta 120 caracteres.</p>
+            <p id="d-requirements-error" class="mt-1 hidden text-xs text-red-300"></p>
+          </div>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label for="d-price" class={label}>Precio (USD)</label>
+              <input id="d-price" inputmode="decimal" autocomplete="off" placeholder="Vacío = gratis" value={course.price ? String(course.price.amount) : ""} aria-describedby="d-price-hint d-price-error" class={input} />
+              <p id="d-price-hint" class={hint}>Déjalo vacío si el curso es gratuito: no se mostrará precio.</p>
+              <p id="d-price-error" class="mt-1 hidden text-xs text-red-300"></p>
+            </div>
+            <label class="flex min-h-11 items-center gap-3 self-start pt-0 text-gray-200 sm:mt-6">
               <input id="d-published" type="checkbox" checked={course.published} class="h-5 w-5 accent-orange-500" />
-              Publicado (visible en el portal)
+              Publicado (visible en el portal y el catálogo)
             </label>
           </div>
           <p id="details-error" role="alert" class="hidden text-sm text-red-300"></p>
-          <button type="submit" id="details-save" class={btnPrimary}>Guardar cambios</button>
+          <div class="flex flex-wrap items-center gap-3">
+            <button type="submit" id="details-save" class={btnPrimary} disabled>Guardar cambios</button>
+            <span id="details-dirty" class="hidden text-sm text-amber-200" aria-live="polite">Hay cambios sin guardar.</span>
+            <button type="button" id="duplicate-btn" class={`${btnSecondary} ml-auto`}>Duplicar curso</button>
+          </div>
         </form>
+
+        <section class={`${card} space-y-4`} aria-labelledby="preview-title">
+          <h2 id="preview-title" class={sectionTitle}>Vista previa del catálogo</h2>
+          <p class="text-sm text-gray-400">Así se verá la tarjeta del curso en el listado público. Es solo orientativo: nunca impide guardar.</p>
+          <div class="grid gap-6 md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+            <div id="preview-card" class="overflow-hidden rounded-2xl border border-white/10 bg-white/5"></div>
+            <div>
+              <h3 class="text-sm font-semibold text-gray-200">¿Está listo para el catálogo?</h3>
+              <ul id="readiness-list" class="mt-2 space-y-2 text-sm" aria-label="Lista de comprobación"></ul>
+            </div>
+          </div>
+        </section>
 
         <form id="cover-form" class={`${card} space-y-4`}>
           <h2 class={sectionTitle}>Portada</h2>

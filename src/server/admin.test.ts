@@ -10,6 +10,7 @@ import {
   requireAdmin,
   safeJson,
 } from './admin.ts';
+import { filterAndSort, formatMinutes, formatPrice, parsePrice, parseRequirements, readiness, validateFields } from '../scripts/admin/course-fields.ts';
 
 type Call = { url: string; headers: Headers };
 
@@ -101,6 +102,65 @@ describe('admin gate', () => {
     assert.equal(failureResponse(new ApiError('x', 404))?.status, 404);
     assert.equal(failureResponse(new ApiError('x', 500)), null);
     assert.equal(failureResponse(new Error('x')), null);
+  });
+});
+
+describe('course catalog fields', () => {
+  it('keeps the new Course fields untouched from the API', async () => {
+    const course = { slug: 'a', title: 'A', summary: '', description: '', level: 'inicial', published: true, area: 'frontend', outcome: 'x', audience: 'y', requirements: ['r'], price: { amount: 10, currency: 'USD' } };
+    answer = () => json(200, { course, modules: [], files: [], enrollments: [] });
+    const detail = await getCourseDetail(signedIn(), 'a');
+    assert.deepEqual(detail?.course, course);
+  });
+
+  it('parses requirements, price and durations', () => {
+    assert.deepEqual(parseRequirements(' a \r\n\n b\n'), ['a', 'b']);
+    assert.equal(parsePrice(''), null);
+    assert.equal(parsePrice('0'), null);
+    assert.equal(parsePrice('abc'), null);
+    assert.deepEqual(parsePrice('49,90'), { amount: 49.9, currency: 'USD' });
+    assert.equal(formatPrice({ amount: 20, currency: 'USD' }), '20 USD');
+    assert.equal(formatPrice(null), null);
+    assert.equal(formatMinutes(200), '3 h 20 min');
+    assert.equal(formatMinutes(60), '1 h');
+    assert.equal(formatMinutes(45), '45 min');
+    assert.equal(formatMinutes(0), null);
+  });
+
+  it('validates the limits', () => {
+    const ok = { title: 'Curso', summary: '', outcome: '', audience: '', requirements: '', price: '' };
+    assert.deepEqual(validateFields(ok), {});
+    assert.ok(validateFields({ ...ok, title: 'ab' }).title);
+    assert.ok(validateFields({ ...ok, outcome: 'x'.repeat(301) }).outcome);
+    assert.ok(validateFields({ ...ok, audience: 'x'.repeat(301) }).audience);
+    assert.ok(validateFields({ ...ok, requirements: Array(11).fill('r').join('\n') }).requirements);
+    assert.ok(validateFields({ ...ok, requirements: 'x'.repeat(121) }).requirements);
+    assert.ok(validateFields({ ...ok, price: 'gratis' }).price);
+    assert.equal(validateFields({ ...ok, price: '-5' }).price, undefined);
+  });
+
+  it('flags published courses without lessons or cover (advisory)', () => {
+    const items = readiness({ summary: 'corto', hasCover: false, lessonCount: 0, outcome: '', published: true });
+    const by = Object.fromEntries(items.map((item) => [item.key, item]));
+    assert.equal(by.lessons.warning, 'Publicado sin lecciones');
+    assert.equal(by.cover.warning, 'Publicado sin portada');
+    assert.equal(by.summary.ok, false);
+    assert.equal(by.published.ok, true);
+    const draft = readiness({ summary: 'un resumen largo', hasCover: false, lessonCount: 0, outcome: 'x', published: false });
+    assert.equal(draft.find((item) => item.key === 'cover')?.warning, undefined);
+  });
+
+  it('filters by status and sorts', () => {
+    const list = [
+      { title: 'Beta', slug: 'beta', published: true, students: 1 },
+      { title: 'alfa', slug: 'alfa', published: false, students: 5 },
+      { title: 'Gamma', slug: 'gamma', published: true, students: 3 },
+    ];
+    assert.deepEqual(filterAndSort(list, '', 'published', 'recent').map((c) => c.slug), ['beta', 'gamma']);
+    assert.deepEqual(filterAndSort(list, '', 'draft', 'recent').map((c) => c.slug), ['alfa']);
+    assert.deepEqual(filterAndSort(list, '', 'all', 'title').map((c) => c.slug), ['alfa', 'beta', 'gamma']);
+    assert.deepEqual(filterAndSort(list, '', 'all', 'students').map((c) => c.slug), ['alfa', 'gamma', 'beta']);
+    assert.deepEqual(filterAndSort(list, 'GAM', 'all', 'recent').map((c) => c.slug), ['gamma']);
   });
 });
 

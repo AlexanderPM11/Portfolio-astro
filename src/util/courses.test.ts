@@ -8,6 +8,7 @@ import {
   inquiryContextForCourse,
   inquiryLabelFor,
   isPublished,
+  mergeCatalog,
   parseOption,
   publishedCourses,
   relatedCourses,
@@ -31,6 +32,14 @@ const make = (slug: string, over: Partial<CourseData> = {}): Course => ({
     availability: 'available',
     ...over,
   },
+});
+
+test('mergeCatalog: static wins on slug collisions, available first, stable order', () => {
+  const statics = [make('s-closed', { availability: 'closed' }), make('dup', { title: 'static' })];
+  const extra = [make('dup', { title: 'portal' }), make('p1'), make('p2')];
+  const merged = mergeCatalog(statics, extra);
+  assert.deepEqual(merged.map((c) => c.slug), ['dup', 'p1', 'p2', 's-closed']);
+  assert.equal(merged[0].data.title, 'static');
 });
 
 test('drafts and published courses without availability never count as published', () => {

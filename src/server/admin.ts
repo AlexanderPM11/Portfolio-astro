@@ -4,7 +4,20 @@ import { redirect } from './constants.ts';
 // Server-side data helpers for the admin pages. Shapes are the API's camelCase JSON, untouched.
 
 export type Progress = { completed: number; total: number; percent: number };
-export type Course = { slug: string; title: string; summary: string; description: string; level: string; published: boolean };
+export type CoursePrice = { amount: number; currency: string };
+export type Course = {
+  slug: string;
+  title: string;
+  summary: string;
+  description: string;
+  level: string;
+  published: boolean;
+  area: 'automatizacion' | 'backend' | 'frontend';
+  outcome: string;
+  audience: string;
+  requirements: string[];
+  price: CoursePrice | null;
+};
 export type AdminCourse = Course & { modules: number; lessons: number; students: number; pending: number };
 export type Lesson = {
   id: number;

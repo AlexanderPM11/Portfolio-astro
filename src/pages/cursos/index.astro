@@ -6,9 +6,15 @@ import SearchSelect from "../../components/common/SearchSelect.astro";
 import BetaBadge from "../../components/cursos/BetaBadge.astro";
 import { getPublishedCourses } from "../../services/courses";
 import { canonicalFor } from "../../data/site";
-import { areaLabels, filterOptions, levelLabels } from "../../util/courses";
+import { fetchPublicCourses } from "../../server/publicCatalog";
+import { areaLabels, filterOptions, levelLabels, mergeCatalog } from "../../util/courses";
 
-const courses = await getPublishedCourses();
+// Rendered per request: courses published from the admin (API) show up next to the static ones.
+export const prerender = false;
+Astro.response.headers.set("Cache-Control", "public, max-age=60, s-maxage=60");
+
+const [staticCourses, portalCourses] = await Promise.all([getPublishedCourses(), fetchPublicCourses(Astro.request)]);
+const courses = mergeCatalog(staticCourses, portalCourses);
 const filters = filterOptions(courses);
 const empty = courses.length === 0;
 ---

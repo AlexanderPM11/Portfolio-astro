@@ -7,6 +7,7 @@ import {
   neighbors,
   parseLessonId,
   pickInitialLesson,
+  remainingMinutes,
   type FlatLesson,
   type PortalModule,
   type Progress,
@@ -60,7 +61,129 @@ function init(data: PlayerData): void {
     status: $('pl-status'),
     congrats: $('pl-congrats'),
     lesson: $('pl-lesson'),
+    remaining: document.getElementById('pl-remaining'),
+    courseMeta: document.getElementById('pl-course-meta'),
+    notes: $('pl-notes'),
+    note: $<HTMLTextAreaElement>('pl-note'),
+    noteState: $('pl-note-state'),
+    noteCount: $('pl-note-count'),
+    noteRetry: $<HTMLButtonElement>('pl-note-retry'),
+    shortcutsBtn: $<HTMLButtonElement>('pl-shortcuts-btn'),
+    shortcuts: $<HTMLDialogElement>('pl-shortcuts'),
+    shortcutsClose: $<HTMLButtonElement>('pl-shortcuts-close'),
   };
+
+  // ---- private notes ----------------------------------------------------------------------------
+  const NOTE_MAX = 4000;
+  const noteStatesWithText = new Set<number>(); // lessons known to have a non-empty note (sidebar indicator)
+  const unsaved = new Map<number, string>(); // text that failed to save, kept so it is never lost
+  const known = new Map<number, string>(); // last body known to be stored on the server
+  let noteLesson: number | null = null; // lesson the textarea currently belongs to
+  let noteReady = false;
+  let noteTimer = 0;
+  let loadToken = 0;
+  let saveToken = 0;
+
+  const setNoteState = (text: string, retry = false) => {
+    refs.noteState.textContent = text;
+    refs.noteRetry.hidden = !retry;
+  };
+  const updateNoteCount = () => {
+    refs.noteCount.textContent = `${refs.note.value.length} / ${NOTE_MAX}`;
+  };
+  const markNote = (lessonId: number, body: string) => {
+    const had = noteStatesWithText.has(lessonId);
+    const has = body.trim().length > 0;
+    if (has) noteStatesWithText.add(lessonId);
+    else noteStatesWithText.delete(lessonId);
+    if (had !== has) renderOutline();
+  };
+
+  async function saveNote(lessonId: number, body: string): Promise<void> {
+    const token = ++saveToken;
+    if (lessonId === noteLesson) setNoteState('Guardando…');
+    try {
+      await request('PUT', `${base}/lessons/${lessonId}/note`, { body });
+      known.set(lessonId, body.trim());
+      if (unsaved.get(lessonId) === body) unsaved.delete(lessonId);
+      markNote(lessonId, body);
+      if (lessonId === noteLesson && token === saveToken && refs.note.value === body) setNoteState('Guardado');
+    } catch {
+      unsaved.set(lessonId, body);
+      if (lessonId === noteLesson && refs.note.value === body) setNoteState('Error al guardar.', true);
+    }
+  }
+
+  // Sends the pending text of the current lesson now (lesson switch, blur, retry).
+  function flushNote(): void {
+    clearTimeout(noteTimer);
+    noteTimer = 0;
+    if (noteLesson === null || !noteReady) return;
+    const body = refs.note.value;
+    if (body.trim() === (known.get(noteLesson) ?? '') && !unsaved.has(noteLesson)) return;
+    void saveNote(noteLesson, body);
+  }
+
+  async function loadNote(lessonId: number): Promise<void> {
+    flushNote();
+    const token = ++loadToken;
+    noteLesson = lessonId;
+    noteReady = false;
+    refs.notes.hidden = false;
+    refs.note.value = '';
+    refs.note.disabled = true;
+    updateNoteCount();
+    setNoteState('Cargando notas…');
+    try {
+      const res = await request<{ body: string }>('GET', `${base}/lessons/${lessonId}/note`);
+      if (token !== loadToken) return; // user already moved to another lesson
+      const stored = typeof res?.body === 'string' ? res.body : '';
+      known.set(lessonId, stored.trim());
+      markNote(lessonId, stored);
+      const pendingText = unsaved.get(lessonId);
+      refs.note.value = pendingText ?? stored;
+      refs.note.disabled = false;
+      noteReady = true;
+      updateNoteCount();
+      if (pendingText !== undefined) {
+        setNoteState('Error al guardar.', true);
+      } else setNoteState('');
+    } catch {
+      if (token !== loadToken) return;
+      // Keep it read-only: saving an empty box would overwrite a note we could not read.
+      setNoteState('No se pudieron cargar tus notas.', true);
+    }
+  }
+
+  refs.note.addEventListener('input', () => {
+    if (!noteReady || noteLesson === null) return;
+    updateNoteCount();
+    setNoteState('Sin guardar…');
+    clearTimeout(noteTimer);
+    noteTimer = window.setTimeout(flushNote, 800);
+  });
+  refs.note.addEventListener('blur', flushNote);
+  refs.noteRetry.addEventListener('click', () => {
+    if (noteLesson === null) return;
+    if (noteReady) flushNote();
+    else void loadNote(noteLesson);
+  });
+  window.addEventListener('pagehide', () => {
+    if (noteLesson === null || !noteReady) return;
+    const body = refs.note.value;
+    if (body.trim() === (known.get(noteLesson) ?? '') && !unsaved.has(noteLesson)) return;
+    try {
+      void fetch(`${base}/lessons/${noteLesson}/note`, {
+        method: 'PUT',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ body }),
+        keepalive: true,
+      }).catch(() => undefined);
+    } catch {
+      /* page is going away */
+    }
+  });
 
   const announce = (message: string) => {
     refs.status.textContent = '';
@@ -80,6 +203,12 @@ function init(data: PlayerData): void {
       const fill = bar.querySelector<HTMLElement>('[data-progress-fill]');
       if (fill) fill.style.width = `${progress.percent}%`;
     });
+    if (refs.remaining) {
+      const left = remainingMinutes(flat);
+      const text = left !== null ? ` · ${formatDuration(left)} restantes` : '';
+      refs.remaining.textContent = text;
+      if (text && refs.courseMeta) refs.courseMeta.hidden = false;
+    }
     refs.congrats.hidden = !(progress.total > 0 && progress.completed === progress.total);
   }
 
@@ -136,6 +265,12 @@ function init(data: PlayerData): void {
         const text = el('span', 'min-w-0 flex-1 break-words', lesson.title);
         if (lesson.completed) text.append(el('span', 'sr-only', ' (completada)'));
         link.append(mark, text);
+        if (noteStatesWithText.has(lesson.id)) {
+          const noteMark = el('span', 'shrink-0 text-xs text-orange-300', '✎');
+          noteMark.setAttribute('aria-hidden', 'true');
+          text.append(el('span', 'sr-only', ' (con notas)'));
+          link.append(noteMark);
+        }
         const duration = formatDuration(lesson.durationMinutes);
         if (duration) link.append(el('span', 'shrink-0 text-xs text-slate-400', duration));
         const item = el('li');
@@ -228,6 +363,7 @@ function init(data: PlayerData): void {
     }
     renderLesson(lesson);
     request('POST', `${base}/lessons/${lesson.id}/visit`).catch(() => undefined);
+    void loadNote(lesson.id);
     if (moveFocus) {
       refs.title.focus({ preventScroll: true });
       refs.lesson.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
@@ -298,12 +434,47 @@ function init(data: PlayerData): void {
     if (wanted && wanted.id !== current?.id) select(wanted, 'none', true);
   });
 
+  // ---- keyboard shortcuts -----------------------------------------------------------------------
+  let shortcutsOpener: HTMLElement | null = null;
+  const openShortcuts = () => {
+    if (refs.shortcuts.open) return;
+    shortcutsOpener = document.activeElement as HTMLElement | null;
+    refs.shortcuts.showModal();
+    refs.shortcutsClose.focus();
+  };
+  refs.shortcutsBtn.addEventListener('click', openShortcuts);
+  refs.shortcutsClose.addEventListener('click', () => refs.shortcuts.close());
+  refs.shortcuts.addEventListener('click', (event) => {
+    if (event.target === refs.shortcuts) refs.shortcuts.close(); // backdrop
+  });
+  refs.shortcuts.addEventListener('close', () => (shortcutsOpener ?? refs.shortcutsBtn).focus());
+
+  document.addEventListener('keydown', (event) => {
+    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || refs.shortcuts.open) return;
+    const target = event.target as HTMLElement | null;
+    if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
+    if (!current) return;
+    if (event.key === '?') {
+      event.preventDefault();
+      openShortcuts();
+    } else if (event.key === 'j') {
+      event.preventDefault();
+      go(neighbors(flat, current.id).next);
+    } else if (event.key === 'k') {
+      event.preventDefault();
+      go(neighbors(flat, current.id).prev);
+    } else if (event.key === 'c') {
+      event.preventDefault();
+      void toggleComplete();
+    }
+  });
+
   // ---- start ------------------------------------------------------------------------------------
   renderProgress();
   if (flat.length === 0) {
     refs.video.hidden = true;
     refs.empty.hidden = false;
-    for (const node of [refs.meta, refs.title, refs.body, refs.prev, refs.next, refs.complete, refs.toggle]) node.hidden = true;
+    for (const node of [refs.meta, refs.title, refs.body, refs.prev, refs.next, refs.complete, refs.toggle, refs.shortcutsBtn]) node.hidden = true;
     refs.outlineWrap.hidden = true;
   } else {
     const first = pickInitialLesson(flat, parseLessonId(new URL(location.href).searchParams.get('leccion')), data.lastLessonId)!;

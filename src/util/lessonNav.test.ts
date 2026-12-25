@@ -1,14 +1,18 @@
-import assert from 'node:assert/strict';
+﻿import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   computeProgress,
   flattenLessons,
   formatDuration,
   isHttpUrl,
+  matchesSearch,
   moduleCounts,
   neighbors,
   parseLessonId,
+  normalizeText,
   pickInitialLesson,
+  remainingMinutes,
+  sumMinutes,
   type PortalLesson,
   type PortalModule,
 } from './lessonNav.ts';
@@ -73,5 +77,30 @@ describe('lessonNav', () => {
     assert.equal(isHttpUrl('https://x.com/a'), true);
     assert.equal(isHttpUrl('javascript:alert(1)'), false);
     assert.equal(isHttpUrl('nope'), false);
+  });
+});
+
+describe('study helpers', () => {
+  it('computes remaining minutes from pending lessons only', () => {
+    const l = (completed: boolean, durationMinutes: number | null) => ({ completed, durationMinutes });
+    assert.equal(remainingMinutes([l(true, 30), l(false, 20), l(false, 15)]), 35);
+    assert.equal(remainingMinutes([l(true, 30), l(false, null)]), null);
+    assert.equal(remainingMinutes([]), null);
+  });
+
+  it('sums all minutes', () => {
+    const m: PortalModule[] = [
+      { id: 1, position: 1, title: 'M', lessons: [{ ...lesson(1, 1), durationMinutes: 10 }, lesson(2, 1)] },
+      { id: 2, position: 2, title: 'N', lessons: [{ ...lesson(3, 2), durationMinutes: 5 }] },
+    ];
+    assert.equal(sumMinutes(m), 15);
+    assert.equal(formatDuration(200), '3 h 20 min');
+  });
+
+  it('searches without accents or case', () => {
+    assert.equal(normalizeText('  Automatización  '), 'automatizacion');
+    assert.equal(matchesSearch('Automatización con n8n', 'AUTOMATIZACION n8n'), true);
+    assert.equal(matchesSearch('Backend', 'front'), false);
+    assert.equal(matchesSearch('x', '   '), true);
   });
 });

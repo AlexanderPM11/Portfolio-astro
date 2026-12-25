@@ -15,6 +15,8 @@ export type PortalCourseItem = {
   coverId: string | null;
   progress: Progress | null;
   lastLessonId: number | null;
+  lessonCount: number;
+  totalMinutes: number;
 };
 
 export type PortalFile = {
@@ -33,7 +35,11 @@ export type PortalCourseDetail = {
   cover: PortalFile | null;
   progress: Progress;
   lastLessonId: number | null;
+  lessonCount: number;
+  totalMinutes: number;
 };
+
+const count = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0);
 
 export const listCourses = async (request: Request): Promise<PortalCourseItem[]> => {
   const path = '/api/portal/courses';
@@ -41,7 +47,7 @@ export const listCourses = async (request: Request): Promise<PortalCourseItem[]>
   if (!res.ok) throw new ApiError(`La API respondiÃ³ ${res.status} en ${path}`, res.status);
   const data = (await res.json().catch(() => null)) as PortalCourseItem[] | null;
   if (!Array.isArray(data)) throw new ApiError(`Respuesta no vÃ¡lida en ${path}`, 502);
-  return data;
+  return data.map((item) => ({ ...item, lessonCount: count(item.lessonCount), totalMinutes: count(item.totalMinutes) }));
 };
 
 // null when the course does not exist or the user has no access (404/401/403).
@@ -52,7 +58,16 @@ export const getCourse = async (request: Request, slug: string): Promise<PortalC
   if (!res.ok) throw new ApiError(`La API respondiÃ³ ${res.status} en ${path}`, res.status);
   const data = (await res.json().catch(() => null)) as PortalCourseDetail | null;
   if (!data || !Array.isArray(data.modules)) throw new ApiError(`Respuesta no vÃ¡lida en ${path}`, 502);
-  return { ...data, files: data.files ?? [], cover: data.cover ?? null };
+  const lessons = data.modules.flatMap((module) => module.lessons ?? []);
+  const fallbackCount = lessons.length;
+  const fallbackMinutes = lessons.reduce((sum, lesson) => sum + count(lesson.durationMinutes), 0);
+  return {
+    ...data,
+    files: data.files ?? [],
+    cover: data.cover ?? null,
+    lessonCount: typeof data.lessonCount === 'number' ? count(data.lessonCount) : fallbackCount,
+    totalMinutes: typeof data.totalMinutes === 'number' ? count(data.totalMinutes) : fallbackMinutes,
+  };
 };
 
 // Embed JSON inside <script type="application/json">: "<" is escaped so "</script>" cannot appear.

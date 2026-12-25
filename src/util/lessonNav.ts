@@ -78,6 +78,47 @@ export const formatDuration = (minutes: number | null | undefined): string => {
   return m === 0 ? `${h} h` : `${h} h ${m} min`;
 };
 
+// Minutes of the lessons not completed yet; null when no pending lesson has a duration.
+export const remainingMinutes = (
+  flat: { completed: boolean; durationMinutes: number | null }[],
+): number | null => {
+  let sum = 0;
+  let any = false;
+  for (const lesson of flat) {
+    if (lesson.completed) continue;
+    if (lesson.durationMinutes != null && lesson.durationMinutes > 0) {
+      sum += lesson.durationMinutes;
+      any = true;
+    }
+  }
+  return any ? sum : null;
+};
+
+// Sum of all lesson durations (fallback when the API does not send totalMinutes).
+export const sumMinutes = (modules: PortalModule[]): number =>
+  modules.reduce(
+    (total, module) =>
+      total + module.lessons.reduce((acc, lesson) => acc + (lesson.durationMinutes && lesson.durationMinutes > 0 ? lesson.durationMinutes : 0), 0),
+    0,
+  );
+
+// Lowercase + strip accents, for accent-insensitive search.
+export const normalizeText = (value: string | null | undefined): string =>
+  (value ?? '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+
+// Every whitespace-separated term of the query must appear in the haystack.
+export const matchesSearch = (haystack: string, query: string): boolean => {
+  const terms = normalizeText(query).split(' ').filter(Boolean);
+  if (terms.length === 0) return true;
+  const text = normalizeText(haystack);
+  return terms.every((term) => text.includes(term));
+};
+
 export const isHttpUrl = (value: string | null | undefined): boolean => {
   if (!value) return false;
   try {

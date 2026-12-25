@@ -109,9 +109,24 @@ const data = safeJson({ courses, pending });
       <section aria-labelledby="courses-title" class="mt-10">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <h2 id="courses-title" class="text-xl font-bold">Cursos</h2>
-          <div class="w-full sm:w-72">
-            <label for="course-search" class="sr-only">Buscar curso</label>
-            <input id="course-search" type="search" placeholder="Buscar curso…" autocomplete="off" class={input} />
+          <div class="flex w-full flex-wrap items-center gap-3 sm:w-auto">
+            <div role="group" aria-label="Filtrar por estado" id="status-filter" class="inline-flex overflow-hidden rounded-xl border border-white/15">
+              {[["all", "Todos"], ["draft", "Borrador"], ["published", "Publicado"]].map(([value, text]) => (
+                <button type="button" data-status={value} aria-pressed={value === "all" ? "true" : "false"} class="min-h-11 px-3 text-sm font-semibold text-gray-300 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange-500 aria-pressed:bg-orange-500 aria-pressed:text-white">{text}</button>
+              ))}
+            </div>
+            <div>
+              <label for="course-sort" class="sr-only">Ordenar cursos</label>
+              <select id="course-sort" class={`${input} sm:w-44`}>
+                <option value="recent">Más recientes</option>
+                <option value="title">Título</option>
+                <option value="students">Más alumnos</option>
+              </select>
+            </div>
+            <div class="w-full sm:w-56">
+              <label for="course-search" class="sr-only">Buscar curso</label>
+              <input id="course-search" type="search" placeholder="Buscar curso…" autocomplete="off" class={input} />
+            </div>
           </div>
         </div>
         <p id="courses-status" class="sr-only" aria-live="polite"></p>

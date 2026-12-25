@@ -1,6 +1,7 @@
 ---
 import type { PortalCourseItem } from "../../server/portal";
 import ProgressBar from "./ProgressBar.astro";
+import { formatDuration } from "../../util/lessonNav";
 
 interface Props {
   course: PortalCourseItem;
@@ -13,10 +14,13 @@ const started = !!progress && (progress.completed > 0 || course.lastLessonId !==
 const href = course.lastLessonId
   ? `/portal/${course.slug}?leccion=${course.lastLessonId}`
   : `/portal/${course.slug}`;
+const lessons = course.lessonCount ?? 0;
+const duration = formatDuration(course.totalMinutes ?? 0);
+const meta = [lessons > 0 ? `${lessons} ${lessons === 1 ? "lección" : "lecciones"}` : "", duration].filter(Boolean);
 const btn = "inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-sm font-semibold";
 ---
 
-<li class="flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04]">
+<li data-course-card data-level={course.level} data-search={`${course.title} ${course.summary ?? ""}`} class="flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04]">
   {course.coverId ? (
     <img src={`/api/files/${course.coverId}`} alt="" loading="lazy" class="aspect-video w-full object-cover" />
   ) : (
@@ -31,6 +35,8 @@ const btn = "inline-flex min-h-11 items-center justify-center rounded-xl px-4 te
     </div>
     <h3 class="mt-2 text-lg font-bold">{course.title}</h3>
     {course.summary && <p class="mt-2 line-clamp-3 text-sm text-slate-300">{course.summary}</p>}
+
+    {meta.length > 0 && <p class="mt-3 text-xs text-slate-400">{meta.join(" · ")}</p>}
 
     {active && progress && (
       <div class="mt-4">

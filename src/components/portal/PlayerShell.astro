@@ -31,7 +31,35 @@ const ghost = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl
       <button type="button" id="pl-prev" class={ghost} aria-label="Lección anterior"><span aria-hidden="true">←</span> Anterior</button>
       <button type="button" id="pl-complete" class="inline-flex min-h-11 items-center justify-center rounded-xl bg-orange-500 px-5 text-sm font-semibold text-white hover:bg-orange-400 disabled:opacity-60"></button>
       <button type="button" id="pl-next" class={ghost} aria-label="Lección siguiente">Siguiente <span aria-hidden="true">→</span></button>
+      <button type="button" id="pl-shortcuts-btn" aria-haspopup="dialog" class:list={[ghost, "ml-auto"]}>
+        <span aria-hidden="true">⌨</span><span>Atajos</span>
+      </button>
     </div>
+
+    <section id="pl-notes" hidden aria-labelledby="pl-notes-title" class="mt-6 rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h3 id="pl-notes-title" class="text-sm font-bold uppercase tracking-wider text-gray-300">Mis notas</h3>
+        <p class="flex items-center gap-2 text-xs text-slate-300">
+          <span id="pl-note-state" role="status" aria-live="polite"></span>
+          <button type="button" id="pl-note-retry" hidden class="min-h-11 rounded-lg px-3 font-semibold text-orange-300 underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400">Reintentar</button>
+        </p>
+      </div>
+      <label for="pl-note" class="sr-only">Notas privadas de esta lección</label>
+      <textarea id="pl-note" rows="5" maxlength="4000" placeholder="Escribe tus notas privadas de esta lección. Solo tú las ves." class="mt-2 w-full resize-y rounded-xl border border-white/15 bg-white/[0.04] p-3 text-sm text-white placeholder:text-slate-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400"></textarea>
+      <p id="pl-note-count" class="mt-1 text-right text-xs text-slate-400">0 / 4000</p>
+    </section>
+
+    <dialog id="pl-shortcuts" aria-labelledby="pl-shortcuts-title" class="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl border border-white/15 bg-surface-3 p-6 text-white backdrop:bg-black/60">
+      <h3 id="pl-shortcuts-title" class="text-lg font-bold">Atajos de teclado</h3>
+      <dl class="mt-4 grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-3 text-sm">
+        <dt><kbd class="rounded-md border border-white/25 px-2 py-0.5 font-mono">j</kbd></dt><dd>Lección siguiente</dd>
+        <dt><kbd class="rounded-md border border-white/25 px-2 py-0.5 font-mono">k</kbd></dt><dd>Lección anterior</dd>
+        <dt><kbd class="rounded-md border border-white/25 px-2 py-0.5 font-mono">c</kbd></dt><dd>Marcar o desmarcar como completada</dd>
+        <dt><kbd class="rounded-md border border-white/25 px-2 py-0.5 font-mono">?</kbd></dt><dd>Mostrar esta ayuda</dd>
+      </dl>
+      <p class="mt-3 text-xs text-slate-300">Los atajos se ignoran mientras escribes en tus notas.</p>
+      <button type="button" id="pl-shortcuts-close" class="mt-5 inline-flex min-h-11 items-center rounded-xl bg-orange-500 px-5 text-sm font-semibold text-white hover:bg-orange-400">Cerrar</button>
+    </dialog>
 
     <div id="pl-next-prompt" hidden class="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-green-400/30 bg-green-400/10 p-4 text-sm text-green-200">
       <span>¡Lección completada!</span>

@@ -4,6 +4,7 @@ import Layout from "../../layouts/Layout.astro";
 import InquiryForm from "../../components/inquiry/InquiryForm.astro";
 import BetaBadge from "../../components/cursos/BetaBadge.astro";
 import { getPublishedCourses } from "../../services/courses";
+import { fetchPublicCourse } from "../../server/publicCatalog";
 import { SITE_URL, canonicalFor } from "../../data/site";
 import {
   areaLabels,
@@ -18,13 +19,17 @@ import {
   type Course,
 } from "../../util/courses";
 
-// Only published courses get a page; unknown slugs (and drafts) fall through to the 404 page.
-export async function getStaticPaths() {
-  const courses = await getPublishedCourses();
-  return courses.map((course) => ({ params: { slug: course.slug }, props: { course } }));
-}
+// Rendered per request. Static courses win; otherwise the slug is looked up in the API (courses
+// published from the admin). Unknown slugs and drafts get the 404 page.
+export const prerender = false;
+Astro.response.headers.set("Cache-Control", "public, max-age=60, s-maxage=60");
 
-const { course } = Astro.props as { course: Course };
+const slug = Astro.params.slug ?? "";
+const staticCourse = (await getPublishedCourses()).find((candidate) => candidate.slug === slug);
+const portalCourse = staticCourse ? null : await fetchPublicCourse(Astro.request, slug);
+const course: Course | null = staticCourse ?? portalCourse;
+if (!course) return Astro.rewrite("/404");
+const fromPortal = portalCourse !== null;
 const { data } = course;
 const canonical = canonicalFor(`/cursos/${course.slug}`);
 const context = inquiryContextForCourse(course);
@@ -86,7 +91,18 @@ const button =
       </dl>
 
       <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-        <a href="#consulta" data-open-inquiry class={`${button} bg-orange-500 text-white hover:bg-orange-600`}>
+        {
+          fromPortal && (
+            <a href="/portal" class={`${button} bg-orange-500 text-white hover:bg-orange-600`}>
+              Entrar al portal / Solicitar acceso
+            </a>
+          )
+        }
+        <a
+          href="#consulta"
+          data-open-inquiry
+          class={`${button} ${fromPortal ? "border border-white/20 text-white hover:bg-white/10" : "bg-orange-500 text-white hover:bg-orange-600"}`}
+        >
           {inquiryLabel}
         </a>
         {
@@ -139,28 +155,30 @@ const button =
         </section>
       </div>
 
-      <section class="mt-14">
-        <h2 class="text-2xl font-bold">Temario</h2>
-        <ol class="mt-5 space-y-4">
-          {
-            data.syllabus.map((module, index) => (
-              <li class="rounded-2xl border border-white/10 bg-white/[0.035] p-5">
-                <h3 class="font-semibold">
-                  <span class="mr-2 font-mono text-sm text-orange-300">{String(index + 1).padStart(2, "0")}</span>
-                  {module.title}
-                </h3>
-                {module.topics && module.topics.length > 0 && (
-                  <ul class="mt-3 list-disc space-y-1 pl-5 text-slate-300">
-                    {module.topics.map((topic) => (
-                      <li>{topic}</li>
-                    ))}
-                  </ul>
-                )}
-              </li>
-            ))
-          }
-        </ol>
-      </section>
+      {
+        data.syllabus.length > 0 && (
+          <section class="mt-14">
+            <h2 class="text-2xl font-bold">Temario</h2>
+            <ol class="mt-5 space-y-4">
+              {data.syllabus.map((module, index) => (
+                <li class="rounded-2xl border border-white/10 bg-white/[0.035] p-5">
+                  <h3 class="font-semibold">
+                    <span class="mr-2 font-mono text-sm text-orange-300">{String(index + 1).padStart(2, "0")}</span>
+                    {module.title}
+                  </h3>
+                  {module.topics && module.topics.length > 0 && (
+                    <ul class="mt-3 list-disc space-y-1 pl-5 text-slate-300">
+                      {module.topics.map((topic) => (
+                        <li>{topic}</li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </section>
+        )
+      }
 
       {
         data.requirements.length > 0 && (
