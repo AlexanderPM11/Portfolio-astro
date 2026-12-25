@@ -33,4 +33,4 @@ pnpm-debug.log*
 # ASP.NET backend
 SimiMobBackend/**/bin/
 SimiMobBackend/**/obj/
-SimiMobBackend/**/data/
+SimiMobBackend/**/data/uploads/
