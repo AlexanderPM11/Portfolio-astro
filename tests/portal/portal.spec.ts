@@ -208,3 +208,156 @@ test('un borrador no aparece para los alumnos', async ({ browser }) => {
   await adminPage.goto(`/portal/${slug}`);
   await expect(adminPage.getByText('Borrador: solo lo ves tú')).toBeVisible();
 });
+
+const login = async (page: Page, who: { email: string }, pass = password) => {
+  await page.goto('/acceso', { waitUntil: 'networkidle' });
+  await page.locator('#login-email').fill(who.email);
+  await page.locator('#login-password').fill(pass);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page).toHaveURL(/\/(portal|admin)$/);
+};
+
+test('el menú muestra el círculo de perfil con la foto y el acceso al panel solo para el admin', async ({ browser }) => {
+  const guest = await as(browser);
+  await guest.goto('/');
+  await expect(guest.getByRole('link', { name: 'Acceder', exact: true })).toBeVisible();
+  await expect(guest.getByRole('button', { name: 'Menú de tu cuenta' })).toBeHidden();
+
+  const page = await as(browser);
+  await login(page, student);
+  await page.goto('/');
+  const circle = page.getByRole('button', { name: 'Menú de tu cuenta' });
+  await expect(circle).toBeVisible();
+  await expect(circle).toContainText('A'); // initial of "Alumna Prueba"
+  await circle.click();
+  await expect(page.getByRole('menuitem', { name: 'Mi portal' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Administrar cursos' })).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menuitem', { name: 'Mi portal' })).toBeHidden();
+  await expect(circle).toBeFocused();
+
+  // Change the picture from the profile page; the circle then shows it.
+  await page.goto('/portal/perfil');
+  await page.getByLabel('Imagen (PNG').setInputFiles({ name: 'yo.png', mimeType: 'image/png', buffer: PNG });
+  await page.getByRole('button', { name: 'Subir foto' }).click();
+  await expect(page.getByText('Guardado.')).toBeVisible();
+  await expect(page.getByAltText('Tu foto de perfil')).toBeVisible();
+  const bad = await page.request.post('/api/profile/avatar', {
+    multipart: { file: { name: 'malo.png', mimeType: 'image/png', buffer: PDF } },
+    maxRedirects: 0,
+  });
+  expect(bad.headers()['location']).toContain('error=imagen');
+  expect((await page.request.get('/api/profile/avatar')).headers()['content-type']).toBe('image/png');
+  await page.goto('/');
+  await expect(page.locator('[data-account-img]')).toBeVisible();
+
+  // Rename.
+  await page.goto('/portal/perfil');
+  await page.getByLabel('Nombre para mostrar').fill('Alumna Renombrada');
+  await page.getByRole('button', { name: 'Guardar nombre' }).click();
+  await expect(page.getByText('Alumna Renombrada').first()).toBeVisible();
+
+  // Remove the picture.
+  await page.getByRole('button', { name: 'Quitar foto' }).click();
+  expect((await page.request.get('/api/profile/avatar')).status()).toBe(404);
+
+  const adminPage = await as(browser);
+  await login(adminPage, admin);
+  await adminPage.goto('/');
+  await adminPage.getByRole('button', { name: 'Menú de tu cuenta' }).click();
+  await expect(adminPage.getByRole('menuitem', { name: 'Administrar cursos' })).toBeVisible();
+  await adminPage.getByRole('menuitem', { name: 'Administrar cursos' }).click();
+  await expect(adminPage).toHaveURL(/\/admin$/);
+  // Anonymous visitors cannot read someone's picture.
+  const anon = await (await browser.newContext()).request.get('http://localhost:4334/api/profile/avatar');
+  expect(anon.status()).toBe(401);
+});
+
+test('recuperar contraseña: respuesta igual exista o no la cuenta, enlace de un solo uso', async ({ browser }) => {
+  const page = await as(browser);
+  await page.goto('/acceso');
+  await page.getByRole('link', { name: '¿Olvidaste tu contraseña?' }).click();
+  await expect(page).toHaveURL(/\/recuperar$/);
+
+  // Unknown account and known account get the same answer (here SMTP is not configured: same 503 for both).
+  const unknown = await page.request.post('/api/auth/forgot', { data: { email: 'nadie@example.com' } });
+  const known = await page.request.post('/api/auth/forgot', { data: { email: other.email } });
+  expect(known.status()).toBe(unknown.status());
+  expect(await known.json()).toEqual(await unknown.json());
+
+  // Invalid or expired links are explained.
+  await page.goto('/restablecer?token=inventado');
+  await expect(page.getByRole('alert')).toContainText('no es válido o ya venció');
+
+  // A real token (created straight in the test database, as the emailed link would carry it).
+  const token = execFileSync(
+    'node',
+    ['-e', "import('./src/server/db.ts').then(async (d) => { const a = await import('./src/server/auth.ts'); const db = d.getDb(); const u = a.findUserByEmail(db, process.argv[1]); console.log(a.createResetToken(db, u.id)); })", other.email],
+    { env: { ...process.env, DATA_DIR: './test-data/portal' }, encoding: 'utf8' },
+  ).trim();
+  await page.goto(`/restablecer?token=${token}`);
+  await page.getByLabel('Contraseña nueva').fill('otra-clave-nueva-99');
+  await page.getByLabel('Repite la contraseña').fill('no-coincide-99999');
+  await page.getByRole('button', { name: 'Guardar contraseña' }).click();
+  await expect(page.getByRole('alert')).toContainText('no coinciden');
+  await page.getByLabel('Repite la contraseña').fill('otra-clave-nueva-99');
+  await page.getByRole('button', { name: 'Guardar contraseña' }).click();
+  await expect(page).toHaveURL(/\/acceso\?cambiada=1/);
+  await expect(page.getByText('Contraseña cambiada')).toBeVisible();
+  await page.waitForLoadState('networkidle');
+
+  // The link works once; the old password no longer does; the new one does.
+  const again = await page.request.post('/api/auth/reset', { data: { token, password: 'tercera-clave-123' } });
+  expect(again.status()).toBe(400);
+  await page.locator('#login-email').fill(other.email);
+  await page.locator('#login-password').fill(password);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page.getByRole('alert').first()).toContainText('incorrectos');
+  await page.locator('#login-password').fill('otra-clave-nueva-99');
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page).toHaveURL(/\/portal$/);
+});
+
+test('el admin edita y reordena lecciones', async ({ browser }) => {
+  const page = await as(browser);
+  await login(page, admin);
+  await page.goto(`/admin/${slug}`);
+  await page.getByLabel('Título de la lección').fill('Segunda lección');
+  await page.getByRole('button', { name: 'Añadir lección' }).click();
+  await expect(page.getByText('2. Segunda lección')).toBeVisible();
+  await page.getByRole('button', { name: 'Subir la lección 2' }).click();
+  await expect(page.getByText('1. Segunda lección')).toBeVisible();
+  await expect(page.getByText('2. Primera lección')).toBeVisible();
+  await page.getByText('Editar lección').first().click();
+  await page.getByLabel('Título', { exact: true }).nth(1).fill('Segunda editada');
+  await page.getByRole('button', { name: 'Guardar lección' }).first().click();
+  await expect(page.getByText('1. Segunda editada')).toBeVisible();
+});
+
+test('el inicio termina con la sección Cursos: filtro por área y «Mis cursos» solo con sesión', async ({ browser }) => {
+  const guest = await as(browser);
+  await guest.goto('/');
+  const section = guest.locator('#cursos');
+  await section.scrollIntoViewIfNeeded();
+  await expect(section.getByRole('heading', { name: 'Aprende conmigo' })).toBeVisible();
+  await expect(section.getByText('Beta · En construcción')).toBeVisible();
+  const cards = section.locator('[data-preview-course]:visible');
+  await expect(cards).toHaveCount(3);
+  await expect(section.getByRole('button', { name: 'Mis cursos' })).toBeHidden();
+  await section.getByRole('button', { name: 'Backend' }).click();
+  await expect(cards).toHaveCount(2);
+  await expect(section.getByRole('button', { name: 'Backend' })).toHaveAttribute('aria-pressed', 'true');
+  await section.getByRole('button', { name: 'Últimos' }).click();
+  await expect(cards).toHaveCount(3);
+  await expect(section.getByRole('link', { name: 'Ver todos los cursos' })).toHaveAttribute('href', '/cursos');
+  // It is the last block of the page content (just before the footer).
+  expect(await guest.evaluate(() => document.querySelector('#cursos')!.nextElementSibling?.tagName)).not.toBe('SECTION');
+
+  const page = await as(browser);
+  await login(page, admin);
+  await page.goto('/');
+  const mine = page.locator('#cursos').getByRole('button', { name: 'Mis cursos' });
+  await expect(mine).toBeVisible();
+  await mine.click();
+  await expect(page.getByText('Todavía no tienes cursos activos')).toBeVisible();
+});

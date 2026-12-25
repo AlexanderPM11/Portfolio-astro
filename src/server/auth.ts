@@ -83,6 +83,72 @@ export const parseLogin = (input: unknown): { email: string; password: string } 
   return { email, password };
 };
 
+// ---- password recovery ----------------------------------------------------
+
+export const RESET_MINUTES = 60;
+
+// One live token per user; only its hash is stored. Single use, expires in an hour.
+export const createResetToken = (db: DatabaseSync, userId: number, now = Date.now()): string => {
+  db.prepare('DELETE FROM password_resets WHERE user_id = ?').run(userId);
+  const token = randomBytes(32).toString('base64url');
+  db.prepare('INSERT INTO password_resets (token_hash, user_id, expires_at) VALUES (?, ?, ?)').run(
+    tokenHash(token),
+    userId,
+    now + RESET_MINUTES * 60_000,
+  );
+  return token;
+};
+
+export const parseNewPassword = (value: unknown): string | null =>
+  typeof value === 'string' && value.length >= 10 && value.length <= 128 ? value : null;
+
+// Sets the new password, burns the token and signs the account out everywhere.
+export const resetPassword = async (
+  db: DatabaseSync,
+  token: unknown,
+  newPassword: unknown,
+  now = Date.now(),
+): Promise<boolean> => {
+  const password = parseNewPassword(newPassword);
+  if (!password || typeof token !== 'string' || token.length > 200) return false;
+  const row = db.prepare('SELECT user_id, expires_at FROM password_resets WHERE token_hash = ?').get(tokenHash(token)) as
+    | { user_id: number; expires_at: number }
+    | undefined;
+  if (!row) return false;
+  db.prepare('DELETE FROM password_resets WHERE token_hash = ?').run(tokenHash(token));
+  if (row.expires_at < now) return false;
+  const hash = await hashPassword(password);
+  db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(hash, row.user_id);
+  db.prepare('DELETE FROM sessions WHERE user_id = ?').run(row.user_id);
+  db.prepare('DELETE FROM password_resets WHERE user_id = ?').run(row.user_id);
+  return true;
+};
+
+export const isValidResetToken = (db: DatabaseSync, token: string, now = Date.now()): boolean => {
+  if (!token || token.length > 200) return false;
+  const row = db.prepare('SELECT expires_at FROM password_resets WHERE token_hash = ?').get(tokenHash(token)) as
+    | { expires_at: number }
+    | undefined;
+  return !!row && row.expires_at >= now;
+};
+
+// ---- profile --------------------------------------------------------------
+
+export const parseDisplayName = (value: unknown): string | null => {
+  const name = typeof value === 'string' ? value.trim().slice(0, 80) : '';
+  return name.length >= 2 ? name : null;
+};
+
+export const getAvatarFile = (db: DatabaseSync, userId: number): string | null =>
+  ((db.prepare('SELECT avatar_file FROM users WHERE id = ?').get(userId) as { avatar_file: string | null } | undefined)
+    ?.avatar_file ?? null);
+
+export const setAvatarFile = (db: DatabaseSync, userId: number, file: string | null) =>
+  db.prepare('UPDATE users SET avatar_file = ? WHERE id = ?').run(file, userId);
+
+export const setDisplayName = (db: DatabaseSync, userId: number, name: string) =>
+  db.prepare('UPDATE users SET name = ? WHERE id = ?').run(name, userId);
+
 // ---- users ----------------------------------------------------------------
 
 export const findUserByEmail = (db: DatabaseSync, email: string) =>

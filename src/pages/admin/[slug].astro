@@ -77,6 +77,26 @@ const danger = "min-h-11 rounded-xl border border-white/15 px-4 text-sm text-gra
                 <button type="submit" class={danger}>Borrar lección</button>
               </form>
             </div>
+            <div class="mt-3 flex flex-wrap gap-2">
+              <form method="post" action="/api/admin/lesson-move">
+                <input type="hidden" name="slug" value={course.slug} /><input type="hidden" name="lesson_id" value={lesson.id} />
+                <button name="direction" value="up" type="submit" disabled={index === 0} aria-label={`Subir la lección ${index + 1}`} class={danger + " disabled:opacity-40"}>↑ Subir</button>
+              </form>
+              <form method="post" action="/api/admin/lesson-move">
+                <input type="hidden" name="slug" value={course.slug} /><input type="hidden" name="lesson_id" value={lesson.id} />
+                <button name="direction" value="down" type="submit" disabled={index === lessons.length - 1} aria-label={`Bajar la lección ${index + 1}`} class={danger + " disabled:opacity-40"}>↓ Bajar</button>
+              </form>
+            </div>
+            <details class="mt-3">
+              <summary class="min-h-11 cursor-pointer py-2 text-sm font-semibold text-orange-300">Editar lección</summary>
+              <form method="post" action="/api/admin/lesson-update" class="mt-2 space-y-3">
+                <input type="hidden" name="slug" value={course.slug} /><input type="hidden" name="lesson_id" value={lesson.id} />
+                <div><label for={`lt-${lesson.id}`} class={label}>Título</label><input id={`lt-${lesson.id}`} name="title" required minlength="2" maxlength="140" value={lesson.title} class={inputClass} /></div>
+                <div><label for={`lb-${lesson.id}`} class={label}>Contenido</label><textarea id={`lb-${lesson.id}`} name="body" rows="5" maxlength="8000" class={inputClass}>{lesson.body}</textarea></div>
+                <div><label for={`lv-${lesson.id}`} class={label}>Enlace de video</label><input id={`lv-${lesson.id}`} name="video_url" type="url" value={lesson.video_url ?? ""} class={inputClass} /></div>
+                <button type="submit" class={primary}>Guardar lección</button>
+              </form>
+            </details>
             <form method="post" action="/api/admin/upload" enctype="multipart/form-data" class="mt-3 flex flex-wrap items-center gap-3">
               <input type="hidden" name="slug" value={course.slug} /><input type="hidden" name="lesson_id" value={lesson.id} /><input type="hidden" name="kind" value="resource" />
               <label for={`lf-${lesson.id}`} class="text-sm text-gray-300">Adjuntar archivo</label>

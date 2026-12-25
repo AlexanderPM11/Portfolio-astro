@@ -7,7 +7,8 @@ export default defineConfig({
   testDir: './tests/portal',
   fullyParallel: false,
   workers: 1,
-  timeout: 90_000,
+  // The home page queries WordPress on every dev render, so tests that visit it are slow.
+  timeout: 240_000,
   // The dev server compiles each page on first visit (several seconds).
   expect: { timeout: 20_000 },
   reporter: [['list']],

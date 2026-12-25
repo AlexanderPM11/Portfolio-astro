@@ -3,14 +3,20 @@ import assert from 'node:assert/strict';
 import { openDb } from './db.ts';
 import {
   authenticate,
+  createResetToken,
   createSession,
   createUser,
   destroySession,
   getSessionUser,
+  getAvatarFile,
   hashPassword,
+  isValidResetToken,
+  parseDisplayName,
   parseLogin,
   parseRegistration,
+  resetPassword,
   seedAdmin,
+  setAvatarFile,
   verifyPassword,
 } from './auth.ts';
 import {
@@ -19,6 +25,8 @@ import {
   enrollmentStatus,
   getCourse,
   listCourses,
+  listLessons,
+  moveLesson,
   parseCourse,
   parseLesson,
   requestAccess,
@@ -26,8 +34,10 @@ import {
   saveCourse,
   setEnrollment,
   slugify,
+  updateLesson,
 } from './repo.ts';
 import { checkUpload, safeName } from './uploads.ts';
+import { buildResetMail } from '../util/mailer.ts';
 
 const fresh = () => openDb(':memory:');
 const creds = (email: string) => ({ name: 'Ana', email, password: 'una-clave-larga-1' });
@@ -164,4 +174,67 @@ test('seedAdmin: creates the admin from env, is idempotent, never resets a passw
   await createUser(other, parseRegistration({ name: 'Ana', email: 'ana@example.com', password: 'una-clave-larga-1' })!);
   assert.equal(seedAdmin(other, { PORTAL_ADMIN_EMAIL: 'ana@example.com' }), 'promoted');
   assert.equal((await authenticate(other, 'ana@example.com', 'una-clave-larga-1'))?.role, 'admin');
+});
+
+test('password recovery: single-use, expires, replaces the password and signs out everywhere', async () => {
+  const db = fresh();
+  const user = (await createUser(db, parseRegistration(creds('ana@example.com'))!))!;
+  const session = createSession(db, user.id);
+
+  const token = createResetToken(db, user.id, 1000);
+  assert.ok(isValidResetToken(db, token, 2000));
+  assert.ok(!isValidResetToken(db, 'inventado', 2000));
+  const stored = db.prepare('SELECT token_hash FROM password_resets').get() as { token_hash: string };
+  assert.notEqual(stored.token_hash, token, 'only the hash is stored');
+
+  assert.equal(await resetPassword(db, token, 'corta', 2000), false, 'short password refused');
+  assert.ok(isValidResetToken(db, token, 2000), 'a refused password does not burn the token');
+  assert.equal(await resetPassword(db, token, 'contrasena-nueva-1', 2000), true);
+  assert.equal(await resetPassword(db, token, 'otra-contrasena-2', 2000), false, 'single use');
+  assert.equal(await authenticate(db, 'ana@example.com', 'una-clave-larga-1'), null, 'old password stops working');
+  assert.ok(await authenticate(db, 'ana@example.com', 'contrasena-nueva-1'));
+  assert.equal(getSessionUser(db, session), null, 'existing sessions are closed');
+
+  const late = createResetToken(db, user.id, 1000);
+  assert.equal(await resetPassword(db, late, 'contrasena-nueva-2', 1000 + 61 * 60_000), false, 'expired');
+  const first = createResetToken(db, user.id);
+  const second = createResetToken(db, user.id);
+  assert.ok(!isValidResetToken(db, first), 'a new request invalidates the previous link');
+  assert.ok(isValidResetToken(db, second));
+});
+
+test('recovery mail goes only to the account, with the link and the expiry', () => {
+  const config = { fromName: 'Alexander', fromAddress: 'a@example.com', adminEmails: ['admin@example.com'] } as never;
+  const mail = buildResetMail(config, 'ana@example.com', 'https://apolanco.com/restablecer?token=abc', 60);
+  assert.deepEqual(mail.to, ['ana@example.com']);
+  assert.ok(mail.text.includes('https://apolanco.com/restablecer?token=abc'));
+  assert.ok(mail.text.includes('60 minutos'));
+});
+
+test('profile: display name rules and avatar pointer', async () => {
+  const db = fresh();
+  const user = (await createUser(db, parseRegistration(creds('ana@example.com'))!))!;
+  assert.equal(parseDisplayName(' A '), null);
+  assert.equal(parseDisplayName('  Ana María  '), 'Ana María');
+  assert.equal(getAvatarFile(db, user.id), null);
+  setAvatarFile(db, user.id, 'x.png');
+  assert.equal(getAvatarFile(db, user.id), 'x.png');
+  setAvatarFile(db, user.id, null);
+  assert.equal(getAvatarFile(db, user.id), null);
+});
+
+test('lessons: edit and reorder', () => {
+  const db = fresh();
+  saveCourse(db, parseCourse({ title: 'Curso uno', published: true })!);
+  const a = addLesson(db, 'curso-uno', parseLesson({ title: 'A' + 'a' })!);
+  const b = addLesson(db, 'curso-uno', parseLesson({ title: 'Bb' })!);
+  const c = addLesson(db, 'curso-uno', parseLesson({ title: 'Cc' })!);
+  assert.equal(moveLesson(db, 'curso-uno', a, 'up'), false, 'first cannot go up');
+  assert.equal(moveLesson(db, 'curso-uno', c, 'down'), false, 'last cannot go down');
+  assert.ok(moveLesson(db, 'curso-uno', c, 'up'));
+  assert.deepEqual(listLessons(db, 'curso-uno').map((l) => l.id), [a, c, b]);
+  updateLesson(db, 'curso-uno', b, { title: 'Nuevo', body: 'texto', video_url: null });
+  assert.equal(listLessons(db, 'curso-uno').find((l) => l.id === b)?.title, 'Nuevo');
+  updateLesson(db, 'otro-curso', b, { title: 'Hack', body: '', video_url: null });
+  assert.equal(listLessons(db, 'curso-uno').find((l) => l.id === b)?.title, 'Nuevo', 'cannot edit through another course');
 });

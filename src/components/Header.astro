@@ -90,6 +90,47 @@ const socials = [
     </div>
 
     <!-- Botón Hamburguesa -->
+    <!-- Cuenta: invitado ve "Acceder"; con sesion, circulo de perfil con menu (se rellena con /api/auth/me) -->
+    <div class="relative ml-auto mr-3 xl:ml-0 xl:mr-0" data-account>
+      <a
+        data-account-guest
+        href="/acceso"
+        class="inline-flex min-h-11 items-center rounded-xl border border-orange-400/60 px-4 text-sm font-semibold text-orange-300 transition hover:bg-orange-400/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400"
+      >
+        Acceder
+      </a>
+      <button
+        data-account-btn
+        hidden
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded="false"
+        aria-label="Menú de tu cuenta"
+        class="h-11 w-11 overflow-hidden rounded-full border-2 border-orange-400/70 bg-orange-500/20 text-lg font-black text-orange-200 transition hover:border-orange-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400"
+      >
+        <img data-account-img hidden alt="" class="h-full w-full object-cover" />
+        <span data-account-initial aria-hidden="true"></span>
+      </button>
+      <div
+        data-account-menu
+        hidden
+        role="menu"
+        aria-label="Cuenta"
+        class="absolute right-0 z-[70] mt-2 w-60 rounded-2xl border border-white/15 bg-slate-900 p-2 shadow-2xl shadow-black/60"
+      >
+        <div class="px-3 py-2">
+          <p data-account-name class="truncate text-sm font-bold text-white"></p>
+          <p data-account-role class="text-xs uppercase tracking-wider text-orange-300"></p>
+        </div>
+        <a role="menuitem" href="/portal" class="flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm text-gray-100 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-orange-400">Mi portal</a>
+        <a role="menuitem" data-account-admin hidden href="/admin" class="flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm text-gray-100 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-orange-400">Administrar cursos</a>
+        <a role="menuitem" href="/portal/perfil" class="flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm text-gray-100 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-orange-400">Mi perfil y foto</a>
+        <form method="post" action="/api/auth/logout">
+          <button role="menuitem" type="submit" class="flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm text-gray-100 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-orange-400">Cerrar sesión</button>
+        </form>
+      </div>
+    </div>
+
     <button
       id="menu-toggle"
       type="button"
@@ -271,5 +312,64 @@ const socials = [
       { threshold: 0.4 },
     );
     sections.forEach((section) => observer.observe(section));
+  }
+</script>
+
+<script>
+  // Fills the profile circle once we know who is signed in. Guests keep the "Acceder" link.
+  const root = document.querySelector<HTMLElement>("[data-account]");
+  if (root) {
+    const guest = root.querySelector<HTMLElement>("[data-account-guest]")!;
+    const button = root.querySelector<HTMLButtonElement>("[data-account-btn]")!;
+    const menu = root.querySelector<HTMLElement>("[data-account-menu]")!;
+    const setOpen = (open: boolean, restoreFocus = false) => {
+      menu.hidden = !open;
+      button.setAttribute("aria-expanded", String(open));
+      if (open) menu.querySelector<HTMLElement>("[role=menuitem]:not([hidden])")?.focus();
+      else if (restoreFocus) button.focus();
+    };
+    button.addEventListener("click", () => setOpen(menu.hidden));
+    document.addEventListener("click", (event) => {
+      if (!root.contains(event.target as Node)) setOpen(false);
+    });
+    root.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !menu.hidden) {
+        event.stopPropagation();
+        setOpen(false, true);
+      }
+      if (event.key === "ArrowDown" && !menu.hidden) {
+        const items = [...menu.querySelectorAll<HTMLElement>("[role=menuitem]:not([hidden])")];
+        const index = items.indexOf(document.activeElement as HTMLElement);
+        event.preventDefault();
+        items[(index + 1) % items.length]?.focus();
+      }
+      if (event.key === "ArrowUp" && !menu.hidden) {
+        const items = [...menu.querySelectorAll<HTMLElement>("[role=menuitem]:not([hidden])")];
+        const index = items.indexOf(document.activeElement as HTMLElement);
+        event.preventDefault();
+        items[(index - 1 + items.length) % items.length]?.focus();
+      }
+    });
+
+    fetch("/api/auth/me", { credentials: "same-origin" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        const user = data?.user;
+        if (!user) return;
+        guest.hidden = true;
+        button.hidden = false;
+        root.querySelector<HTMLElement>("[data-account-initial]")!.textContent = (user.name || "?").trim().charAt(0).toUpperCase();
+        root.querySelector<HTMLElement>("[data-account-name]")!.textContent = user.name;
+        root.querySelector<HTMLElement>("[data-account-role]")!.textContent = user.role === "admin" ? "Administrador" : "Alumno";
+        root.querySelector<HTMLElement>("[data-account-admin]")!.hidden = user.role !== "admin";
+        if (user.avatar) {
+          const img = root.querySelector<HTMLImageElement>("[data-account-img]")!;
+          img.src = "/api/profile/avatar?v=" + Date.now();
+          img.hidden = false;
+          img.addEventListener("error", () => (img.hidden = true), { once: true });
+          root.querySelector<HTMLElement>("[data-account-initial]")!.hidden = true;
+        }
+      })
+      .catch(() => {});
   }
 </script>

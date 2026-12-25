@@ -10,10 +10,12 @@ import {
   deleteLesson,
   getCourse,
   getFileRow,
+  moveLesson,
   parseCourse,
   parseLesson,
   saveCourse,
   setEnrollment,
+  updateLesson,
 } from '../../../server/repo';
 import { MAX_UPLOAD_BYTES, checkUpload, removeStored, safeName, storeFile } from '../../../server/uploads';
 import { currentUser, redirect } from '../../../server/session';
@@ -65,6 +67,17 @@ export const POST: APIRoute = async ({ request, params }) => {
       if (!getCourse(db, slug) || !lesson) return back('?error=leccion');
       addLesson(db, slug, lesson);
       return back('?guardado=1');
+    }
+    case 'lesson-update': {
+      const lesson = parseLesson({ title: form.get('title'), body: form.get('body'), video_url: form.get('video_url') });
+      const lessonId = Number(form.get('lesson_id'));
+      if (!lesson || !lessonId) return back('?error=leccion');
+      updateLesson(db, slug, lessonId, lesson);
+      return back('?guardado=1');
+    }
+    case 'lesson-move': {
+      moveLesson(db, slug, Number(form.get('lesson_id')), form.get('direction') === 'up' ? 'up' : 'down');
+      return back();
     }
     case 'lesson-delete': {
       const lessonId = Number(form.get('lesson_id'));

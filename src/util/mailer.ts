@@ -77,6 +77,21 @@ export const buildInquiryMail = (config: SmtpConfig, inquiry: Inquiry): Mail => 
   text: [`Nombre: ${inquiry.name}`, `Correo de respuesta: ${inquiry.email}`, '', inquiry.message].join('\n'),
 });
 
+// Password recovery mail: goes to the account owner only, with a single-use link.
+export const buildResetMail = (config: SmtpConfig, to: string, link: string, minutes: number): Mail => ({
+  from: { name: config.fromName, address: config.fromAddress },
+  to: [to],
+  subject: 'Recupera tu contrasena del portal de cursos',
+  text: [
+    'Recibimos una solicitud para cambiar la contrasena de tu cuenta.',
+    '',
+    link,
+    '',
+    `El enlace funciona una sola vez y vence en ${minutes} minutos.`,
+    'Si no lo pediste, ignora este mensaje: tu contrasena sigue igual.',
+  ].join('\n'),
+});
+
 export type Visit = {
   ip: string;
   city: string;

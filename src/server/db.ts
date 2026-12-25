@@ -51,6 +51,15 @@ const MIGRATIONS: string[] = [
     PRIMARY KEY (user_id, course_slug)
   );
   `,
+  // Profile picture and password recovery.
+  `
+  ALTER TABLE users ADD COLUMN avatar_file TEXT;
+  CREATE TABLE password_resets (
+    token_hash TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires_at INTEGER NOT NULL
+  );
+  `,
 ];
 
 export const migrate = (db: DatabaseSync) => {

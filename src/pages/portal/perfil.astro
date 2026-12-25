@@ -1,0 +1,77 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import { getDb } from "../../server/db";
+import { getAvatarFile } from "../../server/auth";
+import { currentUser, redirect } from "../../server/session";
+
+export const prerender = false;
+
+const user = currentUser(Astro.request);
+if (!user) return redirect("/acceso");
+
+const hasAvatar = !!getAvatarFile(getDb(), user.id);
+const saved = Astro.url.searchParams.get("guardado");
+const error = Astro.url.searchParams.get("error");
+const errors: Record<string, string> = {
+  nombre: "El nombre necesita al menos 2 caracteres.",
+  imagen: "Imagen no válida. Usa PNG, JPG o WEBP de hasta 2 MB.",
+  datos: "No se pudo guardar. Inténtalo de nuevo.",
+};
+const initial = user.name.trim().charAt(0).toUpperCase();
+const inputClass =
+  "w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-white placeholder-gray-400 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-orange-500";
+const card = "mt-4 space-y-4 rounded-3xl border border-white/10 bg-white/[0.04] p-6";
+---
+
+<Layout title="Mi perfil | Alexander Polanco" noindex>
+  <section class="bg-[#080b12] px-6 pb-20 pt-32 text-white lg:px-10">
+    <div class="mx-auto max-w-xl">
+      <a href="/portal" class="text-sm text-orange-300 underline">← Mi portal</a>
+      <h1 class="mt-4 text-3xl font-black tracking-tight sm:text-4xl">Mi perfil</h1>
+      {saved && <p role="status" class="mt-4 rounded-2xl border border-green-400/30 bg-green-400/10 p-4 text-green-200">Guardado.</p>}
+      {error && <p role="alert" class="mt-4 rounded-2xl border border-red-400/30 bg-red-400/10 p-4 text-red-200">{errors[error] ?? errors.datos}</p>}
+
+      <div class="mt-8 flex items-center gap-5">
+        {hasAvatar ? (
+          <img src={`/api/profile/avatar?v=${Date.now()}`} alt="Tu foto de perfil" class="h-24 w-24 rounded-full border-2 border-orange-400/60 object-cover" />
+        ) : (
+          <span class="flex h-24 w-24 items-center justify-center rounded-full border-2 border-orange-400/60 bg-orange-500/20 text-4xl font-black text-orange-200" aria-label="Sin foto de perfil">{initial}</span>
+        )}
+        <div>
+          <p class="text-lg font-bold">{user.name}</p>
+          <p class="text-sm text-slate-400">{user.email}</p>
+          <p class="mt-1 text-xs uppercase tracking-wider text-orange-300">{user.role === "admin" ? "Administrador" : "Alumno"}</p>
+        </div>
+      </div>
+
+      <h2 class="mt-10 text-xl font-bold">Foto de perfil</h2>
+      <form method="post" action="/api/profile/avatar" enctype="multipart/form-data" class={card}>
+        <div>
+          <label for="avatar-file" class="block text-sm font-medium text-gray-200">Imagen (PNG, JPG o WEBP, máx. 2 MB)</label>
+          <input id="avatar-file" name="file" type="file" accept=".png,.jpg,.jpeg,.webp" required class="mt-2 block w-full text-sm text-gray-300" />
+        </div>
+        <div class="flex flex-wrap gap-3">
+          <button type="submit" class="min-h-12 rounded-2xl bg-orange-500 px-6 font-semibold text-white hover:bg-orange-400">Subir foto</button>
+        </div>
+      </form>
+      {hasAvatar && (
+        <form method="post" action="/api/profile/avatar-remove" class="mt-3">
+          <button type="submit" class="min-h-11 rounded-xl border border-white/15 px-4 text-sm text-gray-200 hover:border-red-400/60">Quitar foto</button>
+        </form>
+      )}
+
+      <h2 class="mt-10 text-xl font-bold">Nombre</h2>
+      <form method="post" action="/api/profile/name" enctype="multipart/form-data" class={card}>
+        <div>
+          <label for="profile-name" class="block text-sm font-medium text-gray-200">Nombre para mostrar</label>
+          <input id="profile-name" name="name" required minlength="2" maxlength="80" value={user.name} class={inputClass} />
+        </div>
+        <button type="submit" class="min-h-12 rounded-2xl bg-orange-500 px-6 font-semibold text-white hover:bg-orange-400">Guardar nombre</button>
+      </form>
+
+      <h2 class="mt-10 text-xl font-bold">Contraseña</h2>
+      <p class="mt-3 text-slate-300">Para cambiarla te envío un enlace a tu correo.</p>
+      <a href="/recuperar" class="mt-3 inline-flex min-h-11 items-center rounded-xl border border-orange-400/50 px-4 text-sm font-semibold text-orange-300 hover:bg-orange-400/10">Cambiar contraseña</a>
+    </div>
+  </section>
+</Layout>

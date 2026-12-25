@@ -95,6 +95,36 @@ export const addLesson = (db: DatabaseSync, slug: string, lesson: { title: strin
   return Number(result.lastInsertRowid);
 };
 
+export const updateLesson = (
+  db: DatabaseSync,
+  slug: string,
+  id: number,
+  lesson: { title: string; body: string; video_url: string | null },
+) =>
+  db
+    .prepare('UPDATE lessons SET title = ?, body = ?, video_url = ? WHERE course_slug = ? AND id = ?')
+    .run(lesson.title, lesson.body, lesson.video_url, slug, id);
+
+// Swaps the lesson with its neighbour; at either end it does nothing.
+export const moveLesson = (db: DatabaseSync, slug: string, id: number, direction: 'up' | 'down'): boolean => {
+  const lessons = listLessons(db, slug);
+  const index = lessons.findIndex((lesson) => lesson.id === id);
+  const other = lessons[direction === 'up' ? index - 1 : index + 1];
+  if (index < 0 || !other) return false;
+  const current = lessons[index];
+  db.exec('BEGIN');
+  try {
+    // position is not UNIQUE, so a plain swap is safe.
+    db.prepare('UPDATE lessons SET position = ? WHERE id = ?').run(other.position, current.id);
+    db.prepare('UPDATE lessons SET position = ? WHERE id = ?').run(current.position, other.id);
+    db.exec('COMMIT');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+  return true;
+};
+
 export const deleteLesson = (db: DatabaseSync, slug: string, id: number) =>
   db.prepare('DELETE FROM lessons WHERE course_slug = ? AND id = ?').run(slug, id);
 

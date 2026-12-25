@@ -1,0 +1,86 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { getDb } from "../server/db";
+import { isValidResetToken } from "../server/auth";
+
+export const prerender = false;
+
+const token = Astro.url.searchParams.get("token") ?? "";
+const valid = isValidResetToken(getDb(), token);
+
+const inputClass =
+  "w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3.5 text-white placeholder-gray-400 transition focus:border-transparent focus:outline-none focus:ring-2 focus:ring-orange-500";
+---
+
+<Layout title="Nueva contraseña | Alexander Polanco" noindex>
+  <section class="bg-[#080b12] px-6 pb-20 pt-32 text-white lg:px-10">
+    <div class="mx-auto max-w-md">
+      <p class="text-sm font-semibold uppercase tracking-[0.28em] text-orange-300">Portal de cursos</p>
+      <h1 class="mt-3 text-3xl font-black tracking-tight sm:text-4xl">Elige una contraseña nueva</h1>
+
+      {valid ? (
+        <div class="mt-8 rounded-3xl border border-white/10 bg-white/[0.04] p-6 sm:p-8">
+          <form id="reset-form" method="post" class="space-y-5" novalidate>
+            <input type="hidden" name="token" value={token} />
+            <div>
+              <label for="reset-password" class="block text-sm font-medium text-gray-200">Contraseña nueva</label>
+              <input id="reset-password" name="password" type="password" autocomplete="new-password" minlength="10" required aria-describedby="reset-hint" class={inputClass} />
+              <p id="reset-hint" class="mt-1 text-xs text-gray-400">Al menos 10 caracteres.</p>
+            </div>
+            <div>
+              <label for="reset-confirm" class="block text-sm font-medium text-gray-200">Repite la contraseña</label>
+              <input id="reset-confirm" type="password" autocomplete="new-password" required class={inputClass} />
+            </div>
+            <p id="reset-error" role="alert" class="min-h-5 text-sm text-red-300"></p>
+            <button type="submit" class="min-h-12 w-full rounded-2xl bg-orange-500 px-5 font-semibold text-white transition hover:bg-orange-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-300 disabled:opacity-60">
+              Guardar contraseña
+            </button>
+          </form>
+        </div>
+      ) : (
+        <div class="mt-8 rounded-3xl border border-red-400/30 bg-red-400/10 p-6 text-red-100" role="alert">
+          <p>Este enlace no es válido o ya venció. Cada enlace funciona una sola vez.</p>
+          <a href="/recuperar" class="mt-4 inline-flex min-h-11 items-center rounded-xl bg-orange-500 px-4 font-semibold text-white hover:bg-orange-400">Pedir un enlace nuevo</a>
+        </div>
+      )}
+    </div>
+  </section>
+</Layout>
+
+<script>
+  const form = document.getElementById("reset-form") as HTMLFormElement | null;
+  form?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const error = document.getElementById("reset-error")!;
+    const button = form.querySelector<HTMLButtonElement>("button[type=submit]")!;
+    if (button.disabled) return;
+    const data = Object.fromEntries(new FormData(form)) as { token: string; password: string };
+    const confirmation = (document.getElementById("reset-confirm") as HTMLInputElement).value;
+    error.textContent = "";
+    if (data.password.length < 10) {
+      error.textContent = "La contraseña necesita al menos 10 caracteres.";
+      return;
+    }
+    if (data.password !== confirmation) {
+      error.textContent = "Las contraseñas no coinciden.";
+      return;
+    }
+    button.disabled = true;
+    try {
+      const response = await fetch("/api/auth/reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (response.ok) {
+        location.assign("/acceso?cambiada=1");
+        return;
+      }
+      const result = await response.json().catch(() => ({}));
+      error.textContent = result.error ?? "No se pudo cambiar la contraseña.";
+    } catch {
+      error.textContent = "No hay conexión. Inténtalo de nuevo.";
+    }
+    button.disabled = false;
+  });
+</script>
