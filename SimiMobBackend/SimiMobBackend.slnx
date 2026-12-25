@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SimiMobBackend.Api/SimiMobBackend.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SimiMobBackend.Tests/SimiMobBackend.Tests.csproj" />
+  </Folder>
+</Solution>
