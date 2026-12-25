@@ -1,5 +1,9 @@
 # Servicio "Compose" de Dokploy (o `docker compose up -d --build` con un .env al lado).
 # Este archivo NO lleva valores: todo sale del .env / pestana Environment. Plantilla: .env.production.example
+#
+# Redes: ningun servicio publica puertos al host. Astro habla con la API por la red "default"
+# (http://simimob_backend:8080) y la API con Postgres por la red privada "db", a la que Astro no entra.
+# Dokploy/Traefik enruta el dominio solo hacia astro_app.
 services:
   astro_app:
     build:
@@ -7,30 +11,76 @@ services:
       args:
         # Se usa al COMPILAR. Si falta, el build se detiene con un mensaje claro.
         PUBLIC_WORDPRESS_API_URL: ${PUBLIC_WORDPRESS_API_URL:?Falta PUBLIC_WORDPRESS_API_URL en el .env}
+    image: alexpm11/astro-portfolio:latest
     restart: unless-stopped
     expose:
       - "3000"
-    volumes:
-      # Cuentas, cursos y archivos subidos. Volumen con nombre: sobrevive a los redespliegues.
-      - portfolio_data:/app/data
+    depends_on:
+      simimob_backend:
+        condition: service_healthy
     environment:
       NODE_ENV: production
-      # Ruta interna del contenedor: va unida al volumen de arriba, no es configuracion.
-      DATA_DIR: /app/data
+      # Direccion interna de la API: solo resuelve dentro de la red de Docker.
+      API_URL: http://simimob_backend:8080
+    networks:
+      - default
 
-      N8N_WEBHOOK_URL: ${N8N_WEBHOOK_URL}
+  simimob_backend:
+    build:
+      context: ./SimiMobBackend
+    image: alexpm11/simimob-backend:latest
+    restart: unless-stopped
+    # Sin "ports": la API no es accesible desde fuera. "expose" solo documenta el puerto interno.
+    expose:
+      - "8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      # Portadas, material de cursos y fotos de perfil. Sobrevive a los redespliegues.
+      - simimob_uploads:/data/uploads
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Default: Host=postgres;Port=5432;Database=${POSTGRES_DB:-simimob};Username=${POSTGRES_USER:-simimob};Password=${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en el .env}
+      Chat__N8nWebhookUrl: ${N8N_WEBHOOK_URL}
+      Smtp__AdminEmails: ${ADMIN_EMAILS}
+      Smtp__Host: ${SMTP_HOST}
+      Smtp__Port: ${SMTP_PORT}
+      Smtp__UseSsl: ${SMTP_USE_SSL}
+      Smtp__Username: ${SMTP_USERNAME}
+      Smtp__Password: ${SMTP_PASSWORD}
+      Smtp__FromAddress: ${SMTP_FROM_ADDRESS}
+      Smtp__FromName: ${SMTP_FROM_NAME}
+      PortalAdmin__Email: ${PORTAL_ADMIN_EMAIL}
+      PortalAdmin__Password: ${PORTAL_ADMIN_PASSWORD}
+    networks:
+      - default
+      - db
 
-      ADMIN_EMAILS: ${ADMIN_EMAILS}
-      SMTP_HOST: ${SMTP_HOST}
-      SMTP_PORT: ${SMTP_PORT}
-      SMTP_USE_SSL: ${SMTP_USE_SSL}
-      SMTP_USERNAME: ${SMTP_USERNAME}
-      SMTP_PASSWORD: ${SMTP_PASSWORD}
-      SMTP_FROM_ADDRESS: ${SMTP_FROM_ADDRESS}
-      SMTP_FROM_NAME: ${SMTP_FROM_NAME}
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    # Sin "ports": solo la API (red "db") puede conectarse.
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-simimob}
+      POSTGRES_USER: ${POSTGRES_USER:-simimob}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en el .env}
+    volumes:
+      - simimob_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - db
 
-      PORTAL_ADMIN_EMAIL: ${PORTAL_ADMIN_EMAIL}
-      PORTAL_ADMIN_PASSWORD: ${PORTAL_ADMIN_PASSWORD}
+networks:
+  default:
+  # "internal": sin salida a internet ni al host; solo la API y Postgres se ven aqui.
+  db:
+    internal: true
 
 volumes:
-  portfolio_data:
+  simimob_pgdata:
+  simimob_uploads:

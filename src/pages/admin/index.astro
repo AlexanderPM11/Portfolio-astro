@@ -1,18 +1,16 @@
 ---
 import Layout from "../../layouts/Layout.astro";
-import { getDb } from "../../server/db";
-import { listCourses, listEnrollments } from "../../server/repo";
-import { currentUser, redirect } from "../../server/session";
+import { currentUser, listAdminCourses, listAdminEnrollments } from "../../server/api";
+import { redirect } from "../../server/constants";
 
 export const prerender = false;
 
-const user = currentUser(Astro.request);
+const user = await currentUser(Astro.request);
 if (!user) return redirect("/acceso");
 if (user.role !== "admin") return new Response("Prohibido", { status: 403 });
 
-const db = getDb();
-const courses = listCourses(db, false);
-const pending = listEnrollments(db).filter((row) => row.status === "pending");
+const courses = await listAdminCourses(Astro.request);
+const pending = (await listAdminEnrollments(Astro.request)).filter((row) => row.status === "pending");
 const error = Astro.url.searchParams.get("error");
 
 const inputClass =

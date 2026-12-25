@@ -1,22 +1,19 @@
 ---
 import Layout from "../../layouts/Layout.astro";
-import { getDb } from "../../server/db";
-import { canAccessContent, getCourse, listFiles, listLessons } from "../../server/repo";
-import { currentUser, redirect } from "../../server/session";
+import { currentUser, getPortalCourse } from "../../server/api";
+import { redirect } from "../../server/constants";
 
 export const prerender = false;
 
-const user = currentUser(Astro.request);
+const user = await currentUser(Astro.request);
 if (!user) return redirect("/acceso");
 
-const db = getDb();
 const slug = Astro.params.slug ?? "";
-const course = getCourse(db, slug);
-if (!course || !canAccessContent(db, user, slug)) return new Response("No encontrado", { status: 404 });
+const detail = await getPortalCourse(Astro.request, slug);
+if (!detail) return new Response("No encontrado", { status: 404 });
 
-const lessons = listLessons(db, slug);
-const files = listFiles(db, slug).filter((file) => file.kind === "resource");
-const cover = listFiles(db, slug).find((file) => file.kind === "cover");
+const { course, lessons, cover } = detail;
+const files = detail.files.filter((file) => file.kind === "resource");
 const filesFor = (lessonId: number | null) => files.filter((file) => file.lesson_id === lessonId);
 ---
 

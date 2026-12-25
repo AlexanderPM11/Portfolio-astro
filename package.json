@@ -9,7 +9,6 @@
     "astro": "astro",
     "test:e2e": "playwright test",
     "test:unit": "node --test src/util/ src/server/",
-    "test:portal": "playwright test -c playwright.portal.config.ts",
     "test:cursos": "playwright test -c playwright.cursos.config.ts && playwright test -c playwright.cursos-empty.config.ts && playwright test -c playwright.cursos-real.config.ts"
   },
   "dependencies": {
@@ -22,7 +21,6 @@
     "astro-icon": "^1.1.5",
     "axios": "^1.13.2",
     "lucide-astro": "^0.552.0",
-    "nodemailer": "^11.1.0",
     "react-icons": "^5.5.0",
     "sanitize-html": "^2.17.0",
     "simple-icons": "^15.19.0",
@@ -31,7 +29,6 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.49.1",
-    "@types/nodemailer": "^8.0.2",
     "@types/sanitize-html": "^2.16.0",
     "dotenv": "^17.4.2"
   }

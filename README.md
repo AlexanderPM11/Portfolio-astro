@@ -1,34 +1,34 @@
-# Astro Starter Kit: Basics
+﻿# Astro Starter Kit: Basics
 
 ```sh
 npm create astro@latest -- --template basics
 ```
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+> ðŸ§‘â€ðŸš€ **Seasoned astronaut?** Delete this file. Have fun!
 
-## 🚀 Project Structure
+## ðŸš€ Project Structure
 
 Inside of your Astro project, you'll see the following folders and files:
 
 ```text
 /
-├── public/
-│   └── favicon.svg
-├── src
-│   ├── assets
-│   │   └── astro.svg
-│   ├── components
-│   │   └── Welcome.astro
-│   ├── layouts
-│   │   └── Layout.astro
-│   └── pages
-│       └── index.astro
-└── package.json
+â”œâ”€â”€ public/
+â”‚   â””â”€â”€ favicon.svg
+â”œâ”€â”€ src
+â”‚Â Â  â”œâ”€â”€ assets
+â”‚Â Â  â”‚Â Â  â””â”€â”€ astro.svg
+â”‚Â Â  â”œâ”€â”€ components
+â”‚Â Â  â”‚Â Â  â””â”€â”€ Welcome.astro
+â”‚Â Â  â”œâ”€â”€ layouts
+â”‚Â Â  â”‚Â Â  â””â”€â”€ Layout.astro
+â”‚Â Â  â””â”€â”€ pages
+â”‚Â Â      â””â”€â”€ index.astro
+â””â”€â”€ package.json
 ```
 
 To learn more about the folder structure of an Astro project, refer to [our guide on project structure](https://docs.astro.build/en/basics/project-structure/).
 
-## 🧞 Commands
+## ðŸ§ž Commands
 
 All commands are run from the root of the project, from a terminal:
 
@@ -42,17 +42,17 @@ All commands are run from the root of the project, from a terminal:
 | `npm run astro -- --help` | Get help using the Astro CLI                     |
 | `npm run test:e2e`        | Runs E2E tests using Playwright                  |
 
-## 🧪 Pruebas End-to-End (E2E) con Playwright
+## ðŸ§ª Pruebas End-to-End (E2E) con Playwright
 
-Las pruebas están diseñadas para ejecutarse de manera secuencial dentro de una única ventana de navegador para mejorar la velocidad y eficiencia de las pruebas.
+Las pruebas estÃ¡n diseÃ±adas para ejecutarse de manera secuencial dentro de una Ãºnica ventana de navegador para mejorar la velocidad y eficiencia de las pruebas.
 
-### Configuración del Entorno
-Las pruebas utilizan `dotenv` para cargar variables. Asegúrate de tener configurado el archivo `.env` en la raíz de la carpeta `portfolio` con la URL de pruebas que deseas usar:
+### ConfiguraciÃ³n del Entorno
+Las pruebas utilizan `dotenv` para cargar variables. AsegÃºrate de tener configurado el archivo `.env` en la raÃ­z de la carpeta `portfolio` con la URL de pruebas que deseas usar:
 ```env
 BASE_URL=https://apolanco.com
 ```
 
-### Comandos de Ejecución
+### Comandos de EjecuciÃ³n
 * **Ejecutar pruebas en segundo plano (Headless)**:
   ```bash
   npm run test:e2e
@@ -75,6 +75,16 @@ BASE_URL=https://apolanco.com
     BASE_URL=http://localhost:4321 npm run test:e2e
     ```
 
-## 👀 Want to learn more?
+## ðŸ‘€ Want to learn more?
 
 Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+
+## Backend (SimiMobBackend)
+
+Toda la logica de servidor (cuentas, cursos, archivos, correos, chat) vive en `SimiMobBackend/`, una API ASP.NET Core (controladores) con PostgreSQL. Astro solo sirve las paginas y reenvia `/api/*` a la API.
+
+- **Produccion (Dokploy):** `docker-compose.yml` levanta `astro_app`, `simimob_backend` y `postgres`. Ningun servicio publica puertos: Astro llega a la API por `http://simimob_backend:8080` y Postgres esta en una red `internal` a la que solo entra la API. Variables: `.env.production.example`.
+- **Desarrollo:** `docker compose -f docker-compose.dev.yml up -d` (Postgres en 127.0.0.1:5432), luego `dotnet run --project SimiMobBackend/src/SimiMobBackend.Api` (puerto 5080, el `API_URL` por defecto de Astro) y `npm run dev`.
+- **Tests de la API:** `dotnet test SimiMobBackend` (usa Testcontainers, requiere Docker).
+- El administrador se crea al arrancar con `PORTAL_ADMIN_EMAIL` / `PORTAL_ADMIN_PASSWORD`.
+

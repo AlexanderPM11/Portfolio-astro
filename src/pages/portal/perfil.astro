@@ -1,15 +1,14 @@
 ---
 import Layout from "../../layouts/Layout.astro";
-import { getDb } from "../../server/db";
-import { getAvatarFile } from "../../server/auth";
-import { currentUser, redirect } from "../../server/session";
+import { currentUser } from "../../server/api";
+import { redirect } from "../../server/constants";
 
 export const prerender = false;
 
-const user = currentUser(Astro.request);
+const user = await currentUser(Astro.request);
 if (!user) return redirect("/acceso");
 
-const hasAvatar = !!getAvatarFile(getDb(), user.id);
+const hasAvatar = user.avatar;
 const saved = Astro.url.searchParams.get("guardado");
 const error = Astro.url.searchParams.get("error");
 const errors: Record<string, string> = {

@@ -1,21 +1,14 @@
 ---
 import Layout from "../../layouts/Layout.astro";
-import { getDb } from "../../server/db";
-import { listCourses, listFiles, listUserEnrollments } from "../../server/repo";
-import { currentUser, redirect } from "../../server/session";
+import { currentUser, listPortalCourses } from "../../server/api";
+import { redirect } from "../../server/constants";
 
 export const prerender = false;
 
-const user = currentUser(Astro.request);
+const user = await currentUser(Astro.request);
 if (!user) return redirect("/acceso");
 
-const db = getDb();
-const status = new Map(listUserEnrollments(db, user.id).map((row) => [row.course_slug, row.status]));
-const courses = listCourses(db, true).map((course) => ({
-  ...course,
-  access: status.get(course.slug) ?? null,
-  cover: listFiles(db, course.slug).find((file) => file.kind === "cover") ?? null,
-}));
+const courses = await listPortalCourses(Astro.request);
 const mine = courses.filter((course) => course.access === "active");
 const others = courses.filter((course) => course.access !== "active");
 const notice = Astro.url.searchParams.get("solicitud");

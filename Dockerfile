@@ -25,12 +25,13 @@ COPY --from=builder /app/node_modules ./node_modules
 
 # Copia la compilación del builder
 COPY --from=builder /app/dist ./dist
-COPY scripts ./scripts
 
 # Variables de entorno
 ENV HOST=0.0.0.0
 ENV PORT=3000
 ENV NODE_ENV=production
+# La API vive en otro contenedor; solo se alcanza por la red de Docker (compose lo sobrescribe).
+ENV API_URL=http://simimob_backend:8080
 
 EXPOSE 3000
 

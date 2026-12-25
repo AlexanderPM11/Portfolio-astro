@@ -1,24 +1,19 @@
 ---
 import Layout from "../../layouts/Layout.astro";
-import { getDb } from "../../server/db";
-import { getCourse, listEnrollments, listFiles, listLessons } from "../../server/repo";
-import { MAX_UPLOAD_BYTES } from "../../server/uploads";
-import { currentUser, redirect } from "../../server/session";
+import { currentUser, getAdminCourse } from "../../server/api";
+import { MAX_UPLOAD_BYTES, redirect } from "../../server/constants";
 
 export const prerender = false;
 
-const user = currentUser(Astro.request);
+const user = await currentUser(Astro.request);
 if (!user) return redirect("/acceso");
 if (user.role !== "admin") return new Response("Prohibido", { status: 403 });
 
-const db = getDb();
 const slug = Astro.params.slug ?? "";
-const course = getCourse(db, slug);
-if (!course) return new Response("No encontrado", { status: 404 });
+const detail = await getAdminCourse(Astro.request, slug);
+if (!detail) return new Response("No encontrado", { status: 404 });
 
-const lessons = listLessons(db, slug);
-const files = listFiles(db, slug);
-const enrollments = listEnrollments(db, slug);
+const { course, lessons, files, enrollments } = detail;
 const saved = Astro.url.searchParams.get("guardado");
 const error = Astro.url.searchParams.get("error");
 const errors: Record<string, string> = {

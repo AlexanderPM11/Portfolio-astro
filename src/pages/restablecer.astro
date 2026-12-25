@@ -1,12 +1,11 @@
 ---
 import Layout from "../layouts/Layout.astro";
-import { getDb } from "../server/db";
-import { isValidResetToken } from "../server/auth";
+import { isValidResetToken } from "../server/api";
 
 export const prerender = false;
 
 const token = Astro.url.searchParams.get("token") ?? "";
-const valid = isValidResetToken(getDb(), token);
+const valid = await isValidResetToken(Astro.request, token);
 
 const inputClass =
   "w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3.5 text-white placeholder-gray-400 transition focus:border-transparent focus:outline-none focus:ring-2 focus:ring-orange-500";

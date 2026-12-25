@@ -1,0 +1,16 @@
+# Solo para desarrollo local: Postgres para la API (`dotnet run`) en 127.0.0.1.
+#   docker compose -f docker-compose.dev.yml up -d
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: simimob
+      POSTGRES_USER: simimob
+      POSTGRES_PASSWORD: simimob_dev
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - simimob_dev_pgdata:/var/lib/postgresql/data
+
+volumes:
+  simimob_dev_pgdata:
