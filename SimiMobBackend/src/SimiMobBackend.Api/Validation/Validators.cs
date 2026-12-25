@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using SimiMobBackend.Api.Dtos;
 using SimiMobBackend.Api.Entities;
+using SimiMobBackend.Api.Services;
 
 namespace SimiMobBackend.Api.Validation;
 
@@ -84,7 +85,7 @@ public static partial class Validators
         return slug.Length > 60 ? slug[..60].Trim('-') : slug;
     }
 
-    public static (string Slug, string Title, string Summary, string Level, bool Published)? Course(CourseRequest? r)
+    public static (string Slug, string Title, string Summary, string Description, string Level, bool Published)? Course(CourseRequest? r)
     {
         var title = Clean(r?.Title, 120);
         var summary = Clean(r?.Summary, 600);
@@ -92,24 +93,36 @@ public static partial class Validators
         var slugSource = Clean(r?.Slug, 60);
         var slug = Slugify(slugSource.Length > 0 ? slugSource : title);
         if (title.Length < 3 || slug.Length == 0) return null;
-        return (slug, title, summary, level, r?.Published == true);
+        return (slug, title, summary, Clean(r?.Description, 4000), level, r?.Published == true);
     }
 
-    /// <summary>Only http(s) video links: never javascript: or data: URLs in the lesson viewer.</summary>
-    public static string? SafeVideoUrl(string? value)
+    public static string? ModuleTitle(ModuleRequest? r)
+    {
+        var title = Clean(r?.Title, 120);
+        return title.Length >= 2 ? title : null;
+    }
+
+    /// <summary>
+    /// A video link: YouTube links are normalised to their canonical form (and played embedded); any other
+    /// http(s) link stays an external link; javascript:, data: and the like are dropped.
+    /// </summary>
+    public static (string? Url, string? YoutubeId) Video(string? value)
     {
         var text = Clean(value, 300);
-        if (text.Length == 0) return null;
-        return Uri.TryCreate(text, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https" ? uri.ToString() : null;
+        if (text.Length == 0) return (null, null);
+        var id = YouTube.ExtractId(text);
+        if (id is not null) return (YouTube.WatchUrl(id), id);
+        return Uri.TryCreate(text, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https" ? (uri.ToString(), null) : (null, null);
     }
 
-    public static (string Title, string Body, string? VideoUrl)? Lesson(LessonRequest? r)
+    public static (string Title, string Body, string? VideoUrl, string? YoutubeId, int? Duration)? Lesson(LessonRequest? r)
     {
         var title = Clean(r?.Title, 140);
         if (title.Length < 2) return null;
-        return (title, Clean(r?.Body, 8000), SafeVideoUrl(r?.VideoUrl));
+        var (url, youtubeId) = Video(r?.VideoUrl);
+        int? duration = r?.DurationMinutes is >= 0 and <= 1000 ? r.DurationMinutes : null;
+        return (title, Clean(r?.Body, 8000), url, youtubeId, duration);
     }
-
     // ---- public forms -------------------------------------------------------------------------------------------
 
     public const int NameLimit = 100, EmailLimit = 254, SubjectLimit = 150, MessageLimit = 2000;

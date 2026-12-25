@@ -9,7 +9,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Session> Sessions => Set<Session>();
     public DbSet<PasswordReset> PasswordResets => Set<PasswordReset>();
     public DbSet<Course> Courses => Set<Course>();
+    public DbSet<CourseModule> Modules => Set<CourseModule>();
     public DbSet<Lesson> Lessons => Set<Lesson>();
+    public DbSet<LessonProgress> Progress => Set<LessonProgress>();
     public DbSet<StoredFile> Files => Set<StoredFile>();
     public DbSet<Enrollment> Enrollments => Set<Enrollment>();
 
@@ -53,7 +55,46 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Slug).HasMaxLength(60);
             e.Property(x => x.Title).HasMaxLength(120).IsRequired();
             e.Property(x => x.Summary).HasMaxLength(600).IsRequired();
+            e.Property(x => x.Description).HasMaxLength(4000).IsRequired().HasDefaultValue("");
             e.Property(x => x.Level).HasMaxLength(12).IsRequired();
+        });
+
+        model.Entity<CourseModule>(e =>
+        {
+            e.ToTable("modules");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.CourseSlug).HasMaxLength(60);
+            e.Property(x => x.Title).HasMaxLength(120).IsRequired();
+            e.HasOne<Course>().WithMany(c => c.Modules).HasForeignKey(x => x.CourseSlug).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => new { x.CourseSlug, x.Position });
+        });
+
+        model.Entity<LessonProgress>(e =>
+        {
+            e.ToTable("lesson_progress");
+            e.HasKey(x => new { x.UserId, x.LessonId });
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Lesson>().WithMany().HasForeignKey(x => x.LessonId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => x.LessonId);
+        });
+
+        model.Entity<CourseModule>(e =>
+        {
+            e.ToTable("modules");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.CourseSlug).HasMaxLength(60);
+            e.Property(x => x.Title).HasMaxLength(120).IsRequired();
+            e.HasOne<Course>().WithMany(c => c.Modules).HasForeignKey(x => x.CourseSlug).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => new { x.CourseSlug, x.Position });
+        });
+
+        model.Entity<LessonProgress>(e =>
+        {
+            e.ToTable("lesson_progress");
+            e.HasKey(x => new { x.UserId, x.LessonId });
+            e.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Lesson>().WithMany().HasForeignKey(x => x.LessonId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => x.LessonId);
         });
 
         model.Entity<Lesson>(e =>
@@ -64,6 +105,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Title).HasMaxLength(140).IsRequired();
             e.Property(x => x.Body).HasMaxLength(8000).IsRequired();
             e.Property(x => x.VideoUrl).HasMaxLength(300);
+            e.Property(x => x.YoutubeId).HasMaxLength(11);
+            e.HasOne<CourseModule>().WithMany(m => m.Lessons).HasForeignKey(x => x.ModuleId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => new { x.ModuleId, x.Position });
             e.HasOne<Course>().WithMany(c => c.Lessons).HasForeignKey(x => x.CourseSlug).OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(x => new { x.CourseSlug, x.Position });
         });
@@ -90,6 +134,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Status).HasMaxLength(10).IsRequired();
             e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Course>().WithMany().HasForeignKey(x => x.CourseSlug).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Lesson>().WithMany().HasForeignKey(x => x.LastLessonId).OnDelete(DeleteBehavior.SetNull);
         });
     }
 }

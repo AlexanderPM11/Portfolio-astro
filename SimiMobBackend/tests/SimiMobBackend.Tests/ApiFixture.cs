@@ -23,6 +23,13 @@ public class StubN8n : HttpMessageHandler
     }
 }
 
+/// <summary>Stands in for YouTube's oEmbed endpoint.</summary>
+public class StubYouTube : HttpMessageHandler
+{
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) =>
+        Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{\"title\":\"Video de prueba\"}", System.Text.Encoding.UTF8, "application/json") });
+}
+
 /// <summary>A mail sender that records what would be sent.</summary>
 public class FakeMailSender : IMailSender
 {
@@ -83,6 +90,7 @@ public class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
             services.RemoveAll<IMailSender>();
             services.AddSingleton<IMailSender>(Mail);
             services.AddHttpClient<ChatService>().ConfigurePrimaryHttpMessageHandler(() => N8n);
+            services.AddHttpClient<YouTubeInfoService>().ConfigurePrimaryHttpMessageHandler(() => new StubYouTube());
         });
     }
 

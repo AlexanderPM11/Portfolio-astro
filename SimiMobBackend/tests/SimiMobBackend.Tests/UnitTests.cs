@@ -47,10 +47,10 @@ public class ValidatorTests
     [Fact]
     public void Lesson_video_only_accepts_http_links()
     {
-        Assert.Equal("https://example.com/v", Validators.Lesson(new LessonRequest("Intro", "", "https://example.com/v"))!.Value.VideoUrl);
-        Assert.Null(Validators.Lesson(new LessonRequest("Intro", "", "javascript:alert(1)"))!.Value.VideoUrl);
-        Assert.Null(Validators.Lesson(new LessonRequest("Intro", "", "data:text/html,x"))!.Value.VideoUrl);
-        Assert.Null(Validators.Lesson(new LessonRequest("x", "", null)));
+        Assert.Equal("https://example.com/v", Validators.Lesson(new LessonRequest("Intro", "", "https://example.com/v", null))!.Value.VideoUrl);
+        Assert.Null(Validators.Lesson(new LessonRequest("Intro", "", "javascript:alert(1)", null))!.Value.VideoUrl);
+        Assert.Null(Validators.Lesson(new LessonRequest("Intro", "", "data:text/html,x", null))!.Value.VideoUrl);
+        Assert.Null(Validators.Lesson(new LessonRequest("x", "", null, null)));
     }
 
     [Fact]
@@ -61,6 +61,45 @@ public class ValidatorTests
         Assert.Null(Validators.Chat(new ChatRequest([new ChatMessage("  ")], "abc")));
         Assert.Null(Validators.Chat(new ChatRequest([new ChatMessage("hola")], "bad id!")));
         Assert.Null(Validators.Chat(new ChatRequest([], "abc")));
+    }
+}
+
+public class YouTubeTests
+{
+    [Theory]
+    [InlineData("https://www.youtube.com/watch?v=dQw4w9WgXcQ")]
+    [InlineData("https://youtube.com/watch?v=dQw4w9WgXcQ&t=42s&list=PL1")]
+    [InlineData("https://m.youtube.com/watch?v=dQw4w9WgXcQ")]
+    [InlineData("https://youtu.be/dQw4w9WgXcQ?si=abc")]
+    [InlineData("youtu.be/dQw4w9WgXcQ")]
+    [InlineData("https://www.youtube.com/embed/dQw4w9WgXcQ")]
+    [InlineData("https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ")]
+    [InlineData("https://www.youtube.com/shorts/dQw4w9WgXcQ")]
+    [InlineData("https://www.youtube.com/live/dQw4w9WgXcQ?feature=share")]
+    public void Extracts_the_id_from_every_link_shape(string url) => Assert.Equal("dQw4w9WgXcQ", YouTube.ExtractId(url));
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("https://vimeo.com/123456")]
+    [InlineData("https://evil.example/watch?v=dQw4w9WgXcQ")]
+    [InlineData("https://www.youtube.com/watch?v=short")]
+    [InlineData("https://www.youtube.com/watch")]
+    [InlineData("javascript:alert(1)")]
+    [InlineData("https://youtube.com.evil.example/watch?v=dQw4w9WgXcQ")]
+    public void Rejects_anything_that_is_not_a_youtube_video(string url) => Assert.Null(YouTube.ExtractId(url));
+
+    [Fact]
+    public void Lesson_video_is_normalised_to_the_canonical_youtube_url()
+    {
+        var lesson = Validators.Lesson(new LessonRequest("Intro", "", "https://youtu.be/dQw4w9WgXcQ?t=5", 12))!.Value;
+        Assert.Equal("https://www.youtube.com/watch?v=dQw4w9WgXcQ", lesson.VideoUrl);
+        Assert.Equal("dQw4w9WgXcQ", lesson.YoutubeId);
+        Assert.Equal(12, lesson.Duration);
+
+        var other = Validators.Lesson(new LessonRequest("Intro", "", "https://vimeo.com/1", 5000))!.Value;
+        Assert.Equal("https://vimeo.com/1", other.VideoUrl);
+        Assert.Null(other.YoutubeId);
+        Assert.Null(other.Duration); // out of range
     }
 }
 

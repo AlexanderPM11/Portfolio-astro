@@ -5,14 +5,17 @@ using SimiMobBackend.Api.Entities;
 
 namespace SimiMobBackend.Api.Services;
 
-/// <summary>Courses, lessons, material and enrollments.</summary>
+/// <summary>Courses, modules, lessons, material and enrollments.</summary>
 public class CourseService(AppDbContext db, FileStorage storage, TimeProvider clock)
 {
     // ---- mapping -------------------------------------------------------------------------------------------------
 
-    public static CourseDto ToDto(Course c) => new(c.Slug, c.Title, c.Summary, c.Level, c.Published);
-    public static LessonDto ToDto(Lesson l) => new(l.Id, l.Position, l.Title, l.Body, l.VideoUrl);
+    public static CourseDto ToDto(Course c) => new(c.Slug, c.Title, c.Summary, c.Description, c.Level, c.Published);
+    public static LessonDto ToDto(Lesson l) => new(l.Id, l.ModuleId, l.Position, l.Title, l.Body, l.VideoUrl, l.YoutubeId, l.DurationMinutes);
     public static FileDto ToDto(StoredFile f) => new(f.Id, f.Kind, f.LessonId, f.OriginalName, f.Mime, f.Size);
+
+    public static ModuleDto ToDto(CourseModule m) =>
+        new(m.Id, m.Position, m.Title, m.Lessons.OrderBy(l => l.Position).ThenBy(l => l.Id).Select(ToDto).ToList());
 
     // ---- courses -------------------------------------------------------------------------------------------------
 
@@ -26,12 +29,24 @@ public class CourseService(AppDbContext db, FileStorage storage, TimeProvider cl
         return await query.OrderByDescending(c => c.CreatedAt).ThenBy(c => c.Slug).ToListAsync(ct);
     }
 
+    /// <summary>Every course with the counters the admin dashboard shows.</summary>
+    public async Task<List<AdminCourseItem>> AdminListAsync(CancellationToken ct = default)
+    {
+        var courses = await ListAsync(false, ct);
+        var modules = await db.Modules.GroupBy(m => m.CourseSlug).Select(g => new { Slug = g.Key, N = g.Count() }).ToDictionaryAsync(x => x.Slug, x => x.N, ct);
+        var lessons = await db.Lessons.GroupBy(l => l.CourseSlug).Select(g => new { Slug = g.Key, N = g.Count() }).ToDictionaryAsync(x => x.Slug, x => x.N, ct);
+        var active = await db.Enrollments.Where(e => e.Status == EnrollmentStatuses.Active).GroupBy(e => e.CourseSlug).Select(g => new { Slug = g.Key, N = g.Count() }).ToDictionaryAsync(x => x.Slug, x => x.N, ct);
+        var pending = await db.Enrollments.Where(e => e.Status == EnrollmentStatuses.Pending).GroupBy(e => e.CourseSlug).Select(g => new { Slug = g.Key, N = g.Count() }).ToDictionaryAsync(x => x.Slug, x => x.N, ct);
+        return courses.Select(c => new AdminCourseItem(c.Slug, c.Title, c.Summary, c.Description, c.Level, c.Published,
+            modules.GetValueOrDefault(c.Slug), lessons.GetValueOrDefault(c.Slug), active.GetValueOrDefault(c.Slug), pending.GetValueOrDefault(c.Slug))).ToList();
+    }
+
     /// <summary>Creates a course. Null when the slug is already taken (a title never overwrites another course).</summary>
-    public async Task<Course?> CreateAsync(string slug, string title, string summary, string level, bool published, CancellationToken ct = default)
+    public async Task<Course?> CreateAsync(string slug, string title, string summary, string description, string level, bool published, CancellationToken ct = default)
     {
         if (await db.Courses.AnyAsync(c => c.Slug == slug, ct)) return null;
         var now = clock.GetUtcNow();
-        var course = new Course { Slug = slug, Title = title, Summary = summary, Level = level, Published = published, CreatedAt = now, UpdatedAt = now };
+        var course = new Course { Slug = slug, Title = title, Summary = summary, Description = description, Level = level, Published = published, CreatedAt = now, UpdatedAt = now };
         db.Courses.Add(course);
         try
         {
@@ -45,12 +60,13 @@ public class CourseService(AppDbContext db, FileStorage storage, TimeProvider cl
         }
     }
 
-    public async Task<Course?> UpdateAsync(string slug, string title, string summary, string level, bool published, CancellationToken ct = default)
+    public async Task<Course?> UpdateAsync(string slug, string title, string summary, string description, string level, bool published, CancellationToken ct = default)
     {
         var course = await db.Courses.FirstOrDefaultAsync(c => c.Slug == slug, ct);
         if (course is null) return null;
         course.Title = title;
         course.Summary = summary;
+        course.Description = description;
         course.Level = level;
         course.Published = published;
         course.UpdatedAt = clock.GetUtcNow();
@@ -58,7 +74,7 @@ public class CourseService(AppDbContext db, FileStorage storage, TimeProvider cl
         return course;
     }
 
-    /// <summary>Deletes the course; lessons, file rows and enrollments go with it (cascade) and so do the stored files.</summary>
+    /// <summary>Deletes the course; modules, lessons, file rows, progress and enrollments go with it (cascade) and so do the stored files.</summary>
     public async Task<bool> DeleteAsync(string slug, CancellationToken ct = default)
     {
         var stored = await db.Files.Where(f => f.CourseSlug == slug).Select(f => f.StoredName).ToListAsync(ct);
@@ -67,50 +83,118 @@ public class CourseService(AppDbContext db, FileStorage storage, TimeProvider cl
         return deleted > 0;
     }
 
+    // ---- modules -------------------------------------------------------------------------------------------------
+
+    /// <summary>The course outline: modules in order, each with its lessons in order.</summary>
+    public async Task<List<CourseModule>> ModulesAsync(string slug, CancellationToken ct = default)
+    {
+        var modules = await db.Modules.AsNoTracking().Include(m => m.Lessons).Where(m => m.CourseSlug == slug).ToListAsync(ct);
+        return modules.OrderBy(m => m.Position).ThenBy(m => m.Id).ToList();
+    }
+
+    public async Task<CourseModule> AddModuleAsync(string slug, string title, CancellationToken ct = default)
+    {
+        var next = (await db.Modules.Where(m => m.CourseSlug == slug).MaxAsync(m => (int?)m.Position, ct) ?? 0) + 1;
+        var module = new CourseModule { CourseSlug = slug, Position = next, Title = title };
+        db.Modules.Add(module);
+        await db.SaveChangesAsync(ct);
+        return module;
+    }
+
+    public async Task<CourseModule?> RenameModuleAsync(string slug, int id, string title, CancellationToken ct = default)
+    {
+        var module = await db.Modules.Include(m => m.Lessons).FirstOrDefaultAsync(m => m.CourseSlug == slug && m.Id == id, ct);
+        if (module is null) return null;
+        module.Title = title;
+        await db.SaveChangesAsync(ct);
+        return module;
+    }
+
+    public async Task<bool> DeleteModuleAsync(string slug, int id, CancellationToken ct = default)
+    {
+        var lessonIds = await db.Lessons.Where(l => l.ModuleId == id && l.CourseSlug == slug).Select(l => l.Id).ToListAsync(ct);
+        var stored = await db.Files.Where(f => f.LessonId != null && lessonIds.Contains(f.LessonId.Value)).Select(f => f.StoredName).ToListAsync(ct);
+        var deleted = await db.Modules.Where(m => m.CourseSlug == slug && m.Id == id).ExecuteDeleteAsync(ct);
+        foreach (var name in stored) storage.Remove(name);
+        if (deleted == 0) return false;
+        await RenumberModulesAsync(slug, ct);
+        return true;
+    }
+
+    private async Task RenumberModulesAsync(string slug, CancellationToken ct)
+    {
+        var modules = await db.Modules.Where(m => m.CourseSlug == slug).OrderBy(m => m.Position).ThenBy(m => m.Id).ToListAsync(ct);
+        for (var i = 0; i < modules.Count; i++) modules[i].Position = i + 1;
+        await db.SaveChangesAsync(ct);
+    }
+
     // ---- lessons -------------------------------------------------------------------------------------------------
 
-    public Task<List<Lesson>> LessonsAsync(string slug, CancellationToken ct = default) =>
-        db.Lessons.AsNoTracking().Where(l => l.CourseSlug == slug).OrderBy(l => l.Position).ThenBy(l => l.Id).ToListAsync(ct);
-
-    public async Task<Lesson> AddLessonAsync(string slug, string title, string body, string? videoUrl, CancellationToken ct = default)
+    /// <summary>Appends a lesson to the module. Null when the module does not belong to the course.</summary>
+    public async Task<Lesson?> AddLessonAsync(string slug, int moduleId, string title, string body, string? videoUrl, string? youtubeId, int? duration, CancellationToken ct = default)
     {
-        var next = (await db.Lessons.Where(l => l.CourseSlug == slug).MaxAsync(l => (int?)l.Position, ct) ?? 0) + 1;
-        var lesson = new Lesson { CourseSlug = slug, Position = next, Title = title, Body = body, VideoUrl = videoUrl };
+        if (!await db.Modules.AnyAsync(m => m.Id == moduleId && m.CourseSlug == slug, ct)) return null;
+        var next = (await db.Lessons.Where(l => l.ModuleId == moduleId).MaxAsync(l => (int?)l.Position, ct) ?? 0) + 1;
+        var lesson = new Lesson { CourseSlug = slug, ModuleId = moduleId, Position = next, Title = title, Body = body, VideoUrl = videoUrl, YoutubeId = youtubeId, DurationMinutes = duration };
         db.Lessons.Add(lesson);
         await db.SaveChangesAsync(ct);
         return lesson;
     }
 
-    public async Task<Lesson?> UpdateLessonAsync(string slug, int id, string title, string body, string? videoUrl, CancellationToken ct = default)
+    public async Task<Lesson?> UpdateLessonAsync(string slug, int id, string title, string body, string? videoUrl, string? youtubeId, int? duration, CancellationToken ct = default)
     {
         var lesson = await db.Lessons.FirstOrDefaultAsync(l => l.CourseSlug == slug && l.Id == id, ct);
         if (lesson is null) return null;
         lesson.Title = title;
         lesson.Body = body;
         lesson.VideoUrl = videoUrl;
+        lesson.YoutubeId = youtubeId;
+        lesson.DurationMinutes = duration;
         await db.SaveChangesAsync(ct);
         return lesson;
     }
 
-    /// <summary>Swaps the lesson with its neighbour; at either end it does nothing.</summary>
-    public async Task<bool> MoveLessonAsync(string slug, int id, bool up, CancellationToken ct = default)
-    {
-        var lessons = await db.Lessons.Where(l => l.CourseSlug == slug).OrderBy(l => l.Position).ThenBy(l => l.Id).ToListAsync(ct);
-        var index = lessons.FindIndex(l => l.Id == id);
-        var otherIndex = up ? index - 1 : index + 1;
-        if (index < 0 || otherIndex < 0 || otherIndex >= lessons.Count) return false;
-        (lessons[index], lessons[otherIndex]) = (lessons[otherIndex], lessons[index]);
-        // Renumber the whole list so positions stay 1..n and the swap is always visible.
-        for (var i = 0; i < lessons.Count; i++) lessons[i].Position = i + 1;
-        await db.SaveChangesAsync(ct);
-        return true;
-    }
-
     public async Task DeleteLessonAsync(string slug, int id, CancellationToken ct = default)
     {
-        var stored = await db.Files.Where(f => f.LessonId == id && f.CourseSlug == slug).Select(f => f.StoredName).ToListAsync(ct);
-        await db.Lessons.Where(l => l.CourseSlug == slug && l.Id == id).ExecuteDeleteAsync(ct);
+        var lesson = await db.Lessons.AsNoTracking().FirstOrDefaultAsync(l => l.CourseSlug == slug && l.Id == id, ct);
+        if (lesson is null) return;
+        var stored = await db.Files.Where(f => f.LessonId == id).Select(f => f.StoredName).ToListAsync(ct);
+        await db.Lessons.Where(l => l.Id == id).ExecuteDeleteAsync(ct);
         foreach (var name in stored) storage.Remove(name);
+
+        var rest = await db.Lessons.Where(l => l.ModuleId == lesson.ModuleId).OrderBy(l => l.Position).ThenBy(l => l.Id).ToListAsync(ct);
+        for (var i = 0; i < rest.Count; i++) rest[i].Position = i + 1;
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>
+    /// Applies a full ordering (drag and drop): module order, lesson order inside each module and lessons moved between
+    /// modules. The request must list exactly the modules and lessons of the course, otherwise nothing changes.
+    /// </summary>
+    public async Task<bool> ReorderAsync(string slug, OrderRequest? order, CancellationToken ct = default)
+    {
+        if (order?.Modules is not { } requested) return false;
+        var modules = await db.Modules.Where(m => m.CourseSlug == slug).ToListAsync(ct);
+        var lessons = await db.Lessons.Where(l => l.CourseSlug == slug).ToDictionaryAsync(l => l.Id, ct);
+
+        var moduleIds = requested.Select(m => m.Id).ToList();
+        var lessonIds = requested.SelectMany(m => m.LessonIds ?? []).ToList();
+        if (moduleIds.Count != moduleIds.Distinct().Count() || !moduleIds.ToHashSet().SetEquals(modules.Select(m => m.Id))) return false;
+        if (lessonIds.Count != lessonIds.Distinct().Count() || !lessonIds.ToHashSet().SetEquals(lessons.Keys)) return false;
+
+        var byId = modules.ToDictionary(m => m.Id);
+        for (var mi = 0; mi < requested.Count; mi++)
+        {
+            byId[requested[mi].Id].Position = mi + 1;
+            var ids = requested[mi].LessonIds ?? [];
+            for (var li = 0; li < ids.Count; li++)
+            {
+                lessons[ids[li]].ModuleId = requested[mi].Id;
+                lessons[ids[li]].Position = li + 1;
+            }
+        }
+        await db.SaveChangesAsync(ct);
+        return true;
     }
 
     // ---- files ---------------------------------------------------------------------------------------------------
@@ -214,8 +298,8 @@ public class CourseService(AppDbContext db, FileStorage storage, TimeProvider cl
             .ToList();
     }
 
-    public Task<Dictionary<string, string>> UserEnrollmentsAsync(int userId, CancellationToken ct = default) =>
-        db.Enrollments.AsNoTracking().Where(e => e.UserId == userId).ToDictionaryAsync(e => e.CourseSlug, e => e.Status, ct);
+    public Task<Dictionary<string, Enrollment>> UserEnrollmentsAsync(int userId, CancellationToken ct = default) =>
+        db.Enrollments.AsNoTracking().Where(e => e.UserId == userId).ToDictionaryAsync(e => e.CourseSlug, ct);
 
     /// <summary>Admins see everything; students only the content of published courses where their access is active.</summary>
     public async Task<bool> CanAccessContentAsync(int userId, bool isAdmin, string slug, CancellationToken ct = default)

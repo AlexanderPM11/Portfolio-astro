@@ -36,6 +36,8 @@ services.AddSingleton<FileStorage>();
 services.AddScoped<SessionService>();
 services.AddScoped<AuthService>();
 services.AddScoped<CourseService>();
+services.AddScoped<LearningService>();
+services.AddHttpClient<YouTubeInfoService>(client => client.Timeout = TimeSpan.FromSeconds(5));
 services.AddHttpClient<ChatService>(client => client.Timeout = TimeSpan.FromSeconds(30));
 services.AddHostedService<DatabaseInitializer>();
 services.AddHostedService<SessionCleanupService>();

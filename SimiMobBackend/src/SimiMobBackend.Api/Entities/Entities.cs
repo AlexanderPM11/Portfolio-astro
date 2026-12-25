@@ -61,10 +61,23 @@ public class Course
     public string Slug { get; set; } = "";
     public string Title { get; set; } = "";
     public string Summary { get; set; } = "";
+    /// <summary>Long presentation of the course shown on the course page (plain text).</summary>
+    public string Description { get; set; } = "";
     public string Level { get; set; } = CourseLevels.Initial;
     public bool Published { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
+    public List<CourseModule> Modules { get; set; } = [];
+    public List<Lesson> Lessons { get; set; } = [];
+}
+
+/// <summary>A section of a course; groups ordered lessons.</summary>
+public class CourseModule
+{
+    public int Id { get; set; }
+    public string CourseSlug { get; set; } = "";
+    public int Position { get; set; }
+    public string Title { get; set; } = "";
     public List<Lesson> Lessons { get; set; } = [];
 }
 
@@ -72,10 +85,22 @@ public class Lesson
 {
     public int Id { get; set; }
     public string CourseSlug { get; set; } = "";
+    public int ModuleId { get; set; }
     public int Position { get; set; }
     public string Title { get; set; } = "";
     public string Body { get; set; } = "";
     public string? VideoUrl { get; set; }
+    /// <summary>11-character id when VideoUrl is a YouTube link (played embedded).</summary>
+    public string? YoutubeId { get; set; }
+    public int? DurationMinutes { get; set; }
+}
+
+/// <summary>A student finished a lesson.</summary>
+public class LessonProgress
+{
+    public int UserId { get; set; }
+    public int LessonId { get; set; }
+    public DateTimeOffset CompletedAt { get; set; }
 }
 
 public class StoredFile
@@ -98,4 +123,7 @@ public class Enrollment
     public string CourseSlug { get; set; } = "";
     public string Status { get; set; } = EnrollmentStatuses.Pending;
     public DateTimeOffset CreatedAt { get; set; }
+    /// <summary>Lesson the student opened last ("Continuar" resumes here).</summary>
+    public int? LastLessonId { get; set; }
+    public DateTimeOffset? LastActiveAt { get; set; }
 }

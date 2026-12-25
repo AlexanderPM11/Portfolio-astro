@@ -33,6 +33,14 @@ namespace SimiMobBackend.Api.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasDefaultValue("")
+                        .HasColumnName("description");
+
                     b.Property<string>("Level")
                         .IsRequired()
                         .HasMaxLength(12)
@@ -68,6 +76,40 @@ namespace SimiMobBackend.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SimiMobBackend.Api.Entities.CourseModule", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CourseSlug")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("course_slug");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("title");
+
+                    b.HasKey("Id")
+                        .HasName("pk_modules");
+
+                    b.HasIndex("CourseSlug", "Position")
+                        .HasDatabaseName("ix_modules_course_slug_position");
+
+                    b.ToTable("modules", (string)null);
+                });
+
             modelBuilder.Entity("SimiMobBackend.Api.Entities.Enrollment", b =>
                 {
                     b.Property<int>("UserId")
@@ -83,6 +125,14 @@ namespace SimiMobBackend.Api.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<DateTimeOffset?>("LastActiveAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_active_at");
+
+                    b.Property<int?>("LastLessonId")
+                        .HasColumnType("integer")
+                        .HasColumnName("last_lesson_id");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(10)
@@ -94,6 +144,9 @@ namespace SimiMobBackend.Api.Data.Migrations
 
                     b.HasIndex("CourseSlug")
                         .HasDatabaseName("ix_enrollments_course_slug");
+
+                    b.HasIndex("LastLessonId")
+                        .HasDatabaseName("ix_enrollments_last_lesson_id");
 
                     b.ToTable("enrollments", null, t =>
                         {
@@ -122,6 +175,14 @@ namespace SimiMobBackend.Api.Data.Migrations
                         .HasColumnType("character varying(60)")
                         .HasColumnName("course_slug");
 
+                    b.Property<int?>("DurationMinutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("duration_minutes");
+
+                    b.Property<int>("ModuleId")
+                        .HasColumnType("integer")
+                        .HasColumnName("module_id");
+
                     b.Property<int>("Position")
                         .HasColumnType("integer")
                         .HasColumnName("position");
@@ -137,13 +198,44 @@ namespace SimiMobBackend.Api.Data.Migrations
                         .HasColumnType("character varying(300)")
                         .HasColumnName("video_url");
 
+                    b.Property<string>("YoutubeId")
+                        .HasMaxLength(11)
+                        .HasColumnType("character varying(11)")
+                        .HasColumnName("youtube_id");
+
                     b.HasKey("Id")
                         .HasName("pk_lessons");
 
                     b.HasIndex("CourseSlug", "Position")
                         .HasDatabaseName("ix_lessons_course_slug_position");
 
+                    b.HasIndex("ModuleId", "Position")
+                        .HasDatabaseName("ix_lessons_module_id_position");
+
                     b.ToTable("lessons", (string)null);
+                });
+
+            modelBuilder.Entity("SimiMobBackend.Api.Entities.LessonProgress", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
+
+                    b.Property<int>("LessonId")
+                        .HasColumnType("integer")
+                        .HasColumnName("lesson_id");
+
+                    b.Property<DateTimeOffset>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.HasKey("UserId", "LessonId")
+                        .HasName("pk_lesson_progress");
+
+                    b.HasIndex("LessonId")
+                        .HasDatabaseName("ix_lesson_progress_lesson_id");
+
+                    b.ToTable("lesson_progress", (string)null);
                 });
 
             modelBuilder.Entity("SimiMobBackend.Api.Entities.PasswordReset", b =>
@@ -311,6 +403,16 @@ namespace SimiMobBackend.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SimiMobBackend.Api.Entities.CourseModule", b =>
+                {
+                    b.HasOne("SimiMobBackend.Api.Entities.Course", null)
+                        .WithMany("Modules")
+                        .HasForeignKey("CourseSlug")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_modules_courses_course_slug");
+                });
+
             modelBuilder.Entity("SimiMobBackend.Api.Entities.Enrollment", b =>
                 {
                     b.HasOne("SimiMobBackend.Api.Entities.Course", null)
@@ -319,6 +421,12 @@ namespace SimiMobBackend.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_enrollments_courses_course_slug");
+
+                    b.HasOne("SimiMobBackend.Api.Entities.Lesson", null)
+                        .WithMany()
+                        .HasForeignKey("LastLessonId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_enrollments_lessons_last_lesson_id");
 
                     b.HasOne("SimiMobBackend.Api.Entities.User", "User")
                         .WithMany()
@@ -338,6 +446,30 @@ namespace SimiMobBackend.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_lessons_courses_course_slug");
+
+                    b.HasOne("SimiMobBackend.Api.Entities.CourseModule", null)
+                        .WithMany("Lessons")
+                        .HasForeignKey("ModuleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_lessons_modules_module_id");
+                });
+
+            modelBuilder.Entity("SimiMobBackend.Api.Entities.LessonProgress", b =>
+                {
+                    b.HasOne("SimiMobBackend.Api.Entities.Lesson", null)
+                        .WithMany()
+                        .HasForeignKey("LessonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_lesson_progress_lessons_lesson_id");
+
+                    b.HasOne("SimiMobBackend.Api.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_lesson_progress_users_user_id");
                 });
 
             modelBuilder.Entity("SimiMobBackend.Api.Entities.PasswordReset", b =>
@@ -381,6 +513,13 @@ namespace SimiMobBackend.Api.Data.Migrations
                 });
 
             modelBuilder.Entity("SimiMobBackend.Api.Entities.Course", b =>
+                {
+                    b.Navigation("Lessons");
+
+                    b.Navigation("Modules");
+                });
+
+            modelBuilder.Entity("SimiMobBackend.Api.Entities.CourseModule", b =>
                 {
                     b.Navigation("Lessons");
                 });

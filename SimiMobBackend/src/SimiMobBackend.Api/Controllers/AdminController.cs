@@ -10,15 +10,17 @@ namespace SimiMobBackend.Api.Controllers;
 /// <summary>Course administration. Admin role only: 401 when not signed in, 403 for a student.</summary>
 [Route("api/admin")]
 [Authorize(Roles = Roles.Admin)]
-public class AdminController(CourseService courses, AuthService auth) : ApiControllerBase
+public class AdminController(CourseService courses, AuthService auth, LearningService learning) : ApiControllerBase
 {
     private const long UploadLimit = FileStorage.MaxUploadBytes + 1_000_000;
+    private const string CourseInvalid = "Revisa los datos del curso: el título necesita al menos 3 caracteres.";
+    private const string ModuleInvalid = "El módulo necesita un título de al menos 2 caracteres.";
+    private const string LessonInvalid = "La lección necesita un título de al menos 2 caracteres.";
 
     // ---- courses -------------------------------------------------------------------------------------------------
 
     [HttpGet("courses")]
-    public async Task<IReadOnlyList<CourseDto>> List(CancellationToken ct) =>
-        (await courses.ListAsync(false, ct)).Select(CourseService.ToDto).ToList();
+    public async Task<IReadOnlyList<AdminCourseItem>> List(CancellationToken ct) => await courses.AdminListAsync(ct);
 
     [HttpGet("enrollments")]
     public async Task<IReadOnlyList<EnrollmentDto>> Enrollments(CancellationToken ct) =>
@@ -31,17 +33,17 @@ public class AdminController(CourseService courses, AuthService auth) : ApiContr
         if (course is null) return Error(404, "No encontrado.");
         return Ok(new AdminCourseResponse(
             CourseService.ToDto(course),
-            (await courses.LessonsAsync(slug, ct)).Select(CourseService.ToDto).ToList(),
+            (await courses.ModulesAsync(slug, ct)).Select(CourseService.ToDto).ToList(),
             (await courses.FilesAsync(slug, ct)).Select(CourseService.ToDto).ToList(),
-            await courses.EnrollmentsAsync(slug, ct)));
+            await learning.CourseEnrollmentsAsync(slug, ct)));
     }
 
     [HttpPost("courses")]
     public async Task<IActionResult> Create([FromBody] CourseRequest? body, CancellationToken ct)
     {
         var data = Validators.Course(body);
-        if (data is null) return Error(400, "Revisa los datos del curso: el título necesita al menos 3 caracteres.");
-        var course = await courses.CreateAsync(data.Value.Slug, data.Value.Title, data.Value.Summary, data.Value.Level, data.Value.Published, ct);
+        if (data is null) return Error(400, CourseInvalid);
+        var course = await courses.CreateAsync(data.Value.Slug, data.Value.Title, data.Value.Summary, data.Value.Description, data.Value.Level, data.Value.Published, ct);
         if (course is null) return Error(409, "Ya existe un curso con ese identificador.");
         return CreatedAtAction(nameof(Get), new { slug = course.Slug }, CourseService.ToDto(course));
     }
@@ -51,8 +53,8 @@ public class AdminController(CourseService courses, AuthService auth) : ApiContr
     {
         // The slug in the URL is the identity: a body slug is ignored.
         var data = Validators.Course(body is null ? null : body with { Slug = slug });
-        if (data is null) return Error(400, "Revisa los datos del curso: el título necesita al menos 3 caracteres.");
-        var course = await courses.UpdateAsync(slug, data.Value.Title, data.Value.Summary, data.Value.Level, data.Value.Published, ct);
+        if (data is null) return Error(400, CourseInvalid);
+        var course = await courses.UpdateAsync(slug, data.Value.Title, data.Value.Summary, data.Value.Description, data.Value.Level, data.Value.Published, ct);
         return course is null ? Error(404, "No encontrado.") : Ok(CourseService.ToDto(course));
     }
 
@@ -63,32 +65,52 @@ public class AdminController(CourseService courses, AuthService auth) : ApiContr
         return NoContent();
     }
 
+    // ---- modules -------------------------------------------------------------------------------------------------
+
+    [HttpPost("courses/{slug}/modules")]
+    public async Task<IActionResult> AddModule(string slug, [FromBody] ModuleRequest? body, CancellationToken ct)
+    {
+        var title = Validators.ModuleTitle(body);
+        if (title is null) return Error(400, ModuleInvalid);
+        if (await courses.GetAsync(slug, ct) is null) return Error(404, "No encontrado.");
+        var module = await courses.AddModuleAsync(slug, title, ct);
+        return StatusCode(201, new ModuleDto(module.Id, module.Position, module.Title, []));
+    }
+
+    [HttpPut("courses/{slug}/modules/{id:int}")]
+    public async Task<IActionResult> RenameModule(string slug, int id, [FromBody] ModuleRequest? body, CancellationToken ct)
+    {
+        var title = Validators.ModuleTitle(body);
+        if (title is null) return Error(400, ModuleInvalid);
+        var module = await courses.RenameModuleAsync(slug, id, title, ct);
+        return module is null ? Error(404, "No encontrado.") : Ok(CourseService.ToDto(module));
+    }
+
+    [HttpDelete("courses/{slug}/modules/{id:int}")]
+    public async Task<IActionResult> DeleteModule(string slug, int id, CancellationToken ct)
+    {
+        await courses.DeleteModuleAsync(slug, id, ct);
+        return NoContent();
+    }
+
     // ---- lessons -------------------------------------------------------------------------------------------------
 
-    [HttpPost("courses/{slug}/lessons")]
-    public async Task<IActionResult> AddLesson(string slug, [FromBody] LessonRequest? body, CancellationToken ct)
+    [HttpPost("courses/{slug}/modules/{moduleId:int}/lessons")]
+    public async Task<IActionResult> AddLesson(string slug, int moduleId, [FromBody] LessonRequest? body, CancellationToken ct)
     {
         var data = Validators.Lesson(body);
-        if (data is null) return Error(400, "La lección necesita un título de al menos 2 caracteres.");
-        if (await courses.GetAsync(slug, ct) is null) return Error(404, "No encontrado.");
-        var lesson = await courses.AddLessonAsync(slug, data.Value.Title, data.Value.Body, data.Value.VideoUrl, ct);
-        return StatusCode(201, CourseService.ToDto(lesson));
+        if (data is null) return Error(400, LessonInvalid);
+        var lesson = await courses.AddLessonAsync(slug, moduleId, data.Value.Title, data.Value.Body, data.Value.VideoUrl, data.Value.YoutubeId, data.Value.Duration, ct);
+        return lesson is null ? Error(404, "No encontrado.") : StatusCode(201, CourseService.ToDto(lesson));
     }
 
     [HttpPut("courses/{slug}/lessons/{id:int}")]
     public async Task<IActionResult> UpdateLesson(string slug, int id, [FromBody] LessonRequest? body, CancellationToken ct)
     {
         var data = Validators.Lesson(body);
-        if (data is null) return Error(400, "La lección necesita un título de al menos 2 caracteres.");
-        var lesson = await courses.UpdateLessonAsync(slug, id, data.Value.Title, data.Value.Body, data.Value.VideoUrl, ct);
+        if (data is null) return Error(400, LessonInvalid);
+        var lesson = await courses.UpdateLessonAsync(slug, id, data.Value.Title, data.Value.Body, data.Value.VideoUrl, data.Value.YoutubeId, data.Value.Duration, ct);
         return lesson is null ? Error(404, "No encontrado.") : Ok(CourseService.ToDto(lesson));
-    }
-
-    [HttpPost("courses/{slug}/lessons/{id:int}/move")]
-    public async Task<IActionResult> MoveLesson(string slug, int id, [FromBody] MoveRequest? body, CancellationToken ct)
-    {
-        await courses.MoveLessonAsync(slug, id, body?.Direction == "up", ct);
-        return NoContent();
     }
 
     [HttpDelete("courses/{slug}/lessons/{id:int}")]
@@ -97,6 +119,11 @@ public class AdminController(CourseService courses, AuthService auth) : ApiContr
         await courses.DeleteLessonAsync(slug, id, ct);
         return NoContent();
     }
+
+    /// <summary>Drag and drop: the whole outline in its new order (also moves lessons between modules).</summary>
+    [HttpPut("courses/{slug}/order")]
+    public async Task<IActionResult> Reorder(string slug, [FromBody] OrderRequest? body, CancellationToken ct) =>
+        await courses.ReorderAsync(slug, body, ct) ? NoContent() : Error(400, "Orden no válido.");
 
     // ---- files ---------------------------------------------------------------------------------------------------
 
@@ -142,5 +169,23 @@ public class AdminController(CourseService courses, AuthService auth) : ApiContr
         }
         if (userId is null || !await courses.SetEnrollmentAsync(userId.Value, slug, body.Status, ct)) return Error(400, failed);
         return NoContent();
+    }
+
+    // ---- dashboard -----------------------------------------------------------------------------------------------
+
+    [HttpGet("stats")]
+    public async Task<StatsResponse> Stats(CancellationToken ct) => await learning.StatsAsync(ct);
+
+    [HttpGet("students")]
+    public async Task<IReadOnlyList<StudentDto>> Students([FromQuery] string? search, CancellationToken ct) =>
+        await learning.StudentsAsync(search, ct);
+
+    /// <summary>Preview of a pasted YouTube link: id, thumbnail and (best effort) the video title.</summary>
+    [HttpGet("youtube")]
+    public async Task<IActionResult> YouTubeInfo([FromQuery] string? url, [FromServices] YouTubeInfoService info, CancellationToken ct)
+    {
+        var id = YouTube.ExtractId(url);
+        if (id is null) return Error(400, "Enlace de YouTube no válido.");
+        return Ok(new YouTubeInfoResponse(id, await info.TitleAsync(id, ct), YouTube.Thumbnail(id)));
     }
 }
