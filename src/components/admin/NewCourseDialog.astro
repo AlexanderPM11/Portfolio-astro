@@ -1,0 +1,31 @@
+---
+import { btnPrimary, btnSecondary, dialog, hint, input, label } from "./classes";
+---
+
+<dialog id="new-course-dialog" class={dialog} aria-labelledby="new-course-title">
+  <form id="new-course-form" class="space-y-4 p-6" method="dialog">
+    <h2 id="new-course-title" class="text-lg font-bold">Nuevo curso</h2>
+    <div>
+      <label for="nc-title" class={label}>Título</label>
+      <input id="nc-title" name="title" required minlength="3" maxlength="120" autocomplete="off" class={input} />
+    </div>
+    <div>
+      <label for="nc-summary" class={label}>Resumen</label>
+      <textarea id="nc-summary" name="summary" rows="3" maxlength="600" class={input}></textarea>
+    </div>
+    <div>
+      <label for="nc-level" class={label}>Nivel</label>
+      <select id="nc-level" name="level" class={input}>
+        <option value="inicial">Inicial</option>
+        <option value="intermedio">Intermedio</option>
+        <option value="avanzado">Avanzado</option>
+      </select>
+      <p class={hint}>Se crea como borrador; lo publicas cuando tenga contenido.</p>
+    </div>
+    <p id="nc-error" role="alert" class="hidden text-sm text-red-300"></p>
+    <div class="flex flex-wrap justify-end gap-3 pt-2">
+      <button type="button" id="nc-cancel" class={btnSecondary}>Cancelar</button>
+      <button type="submit" id="nc-submit" class={btnPrimary}>Crear y abrir editor</button>
+    </div>
+  </form>
+</dialog>

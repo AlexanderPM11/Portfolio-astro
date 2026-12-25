@@ -1,158 +1,183 @@
 ---
 import Layout from "../../layouts/Layout.astro";
-import { currentUser, getAdminCourse } from "../../server/api";
-import { MAX_UPLOAD_BYTES, redirect } from "../../server/constants";
+import BulkDialog from "../../components/admin/BulkDialog.astro";
+import LessonDialog from "../../components/admin/LessonDialog.astro";
+import ToastRegion from "../../components/admin/ToastRegion.astro";
+import { btnAccent, btnDanger, btnPrimary, btnSecondary, card, hint, input, label, sectionTitle } from "../../components/admin/classes";
+import type { CourseDetail } from "../../server/admin";
+import { failureResponse, getCourseDetail, requireAdmin, safeJson } from "../../server/admin";
 
 export const prerender = false;
 
-const user = await currentUser(Astro.request);
-if (!user) return redirect("/acceso");
-if (user.role !== "admin") return new Response("Prohibido", { status: 403 });
+const gate = await requireAdmin(Astro.request);
+if ("response" in gate) return gate.response;
 
 const slug = Astro.params.slug ?? "";
-const detail = await getAdminCourse(Astro.request, slug);
+let detail: CourseDetail | null;
+try {
+  detail = await getCourseDetail(Astro.request, slug);
+} catch (error) {
+  const response = failureResponse(error);
+  if (response) return response;
+  throw error;
+}
 if (!detail) return new Response("No encontrado", { status: 404 });
 
-const { course, lessons, files, enrollments } = detail;
-const saved = Astro.url.searchParams.get("guardado");
-const error = Astro.url.searchParams.get("error");
-const errors: Record<string, string> = {
-  leccion: "La lección necesita un título de al menos 2 caracteres.",
-  archivo: "Archivo no válido. Permitidos: PNG, JPG, WEBP (portada) y además PDF, ZIP o TXT (material), hasta 25 MB.",
-  acceso: "No se pudo cambiar el acceso. Revisa que el correo corresponda a una cuenta creada.",
-};
+const { course } = detail;
+const data = safeJson(detail);
 
-const inputClass =
-  "w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-white placeholder-gray-400 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-orange-500";
-const label = "block text-sm font-medium text-gray-200";
-const card = "mt-4 space-y-4 rounded-3xl border border-white/10 bg-white/[0.04] p-6";
-const primary = "min-h-12 rounded-2xl bg-orange-500 px-6 font-semibold text-white hover:bg-orange-400";
-const danger = "min-h-11 rounded-xl border border-white/15 px-4 text-sm text-gray-200 hover:border-red-400/60";
+const tabs = [
+  { id: "contenido", label: "Contenido" },
+  { id: "detalles", label: "Detalles" },
+  { id: "material", label: "Material" },
+  { id: "alumnos", label: "Alumnos" },
+];
+const tabClass =
+  "relative inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 border-transparent px-4 text-sm font-semibold text-gray-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 aria-selected:border-orange-400 aria-selected:text-orange-300";
+const countClass = "rounded-full bg-white/10 px-2 py-0.5 text-xs tabular-nums text-gray-200";
 ---
 
 <Layout title={`Editar ${course.title} | Administración`} noindex>
-  <section class="bg-surface px-6 pb-20 pt-32 text-white lg:px-10">
-    <div class="mx-auto max-w-3xl">
+  <section class="bg-surface px-4 pb-20 pt-28 text-white sm:px-6 sm:pt-32 lg:px-10">
+    <div class="mx-auto max-w-5xl">
       <a href="/admin" class="text-sm text-orange-300 underline">← Administración</a>
-      <h1 class="mt-4 text-3xl font-black tracking-tight">{course.title}</h1>
-      {saved && <p role="status" class="mt-4 rounded-2xl border border-green-400/30 bg-green-400/10 p-4 text-green-200">Guardado.</p>}
-      {error && <p role="alert" class="mt-4 rounded-2xl border border-red-400/30 bg-red-400/10 p-4 text-red-200">{errors[error] ?? "No se pudo guardar."}</p>}
-
-      <h2 class="mt-10 text-xl font-bold">Datos del curso</h2>
-      <form method="post" action="/api/admin/course-save" class={card}>
-        <input type="hidden" name="slug" value={course.slug} />
-        <div><label for="c-title" class={label}>Título</label><input id="c-title" name="title" required minlength="3" maxlength="120" value={course.title} class={inputClass} /></div>
-        <div><label for="c-summary" class={label}>Resumen</label><textarea id="c-summary" name="summary" rows="3" maxlength="600" class={inputClass}>{course.summary}</textarea></div>
-        <div>
-          <label for="c-level" class={label}>Nivel</label>
-          <select id="c-level" name="level" class={inputClass}>
-            {["inicial", "intermedio", "avanzado"].map((level) => <option value={level} selected={course.level === level}>{level[0].toUpperCase() + level.slice(1)}</option>)}
-          </select>
+      <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex min-w-0 flex-wrap items-center gap-3">
+          <h1 id="course-title" class="min-w-0 break-words text-3xl font-black tracking-tight sm:text-4xl">{course.title}</h1>
+          <span id="course-badge"></span>
         </div>
-        <label class="flex min-h-11 items-center gap-3 text-gray-200"><input type="checkbox" name="published" checked={course.published} class="h-5 w-5 accent-orange-500" /> Publicado (visible para los alumnos en el portal)</label>
-        <button type="submit" class={primary}>Guardar</button>
-      </form>
+        <a href={`/portal/${encodeURIComponent(course.slug)}`} class={btnSecondary}>Ver en el portal</a>
+      </div>
 
-      <h2 class="mt-12 text-xl font-bold">Portada</h2>
-      <form method="post" action="/api/admin/upload" enctype="multipart/form-data" class={card}>
-        <input type="hidden" name="slug" value={course.slug} />
-        <input type="hidden" name="kind" value="cover" />
-        <div><label for="cover-file" class={label}>Imagen (PNG, JPG o WEBP, máx. {MAX_UPLOAD_BYTES / 1024 / 1024} MB)</label><input id="cover-file" name="file" type="file" accept=".png,.jpg,.jpeg,.webp" required class="mt-2 block w-full text-sm text-gray-300" /></div>
-        <button type="submit" class={primary}>Subir portada</button>
-      </form>
+      <div class="mt-6 overflow-x-auto border-b border-white/10">
+        <div id="editor-tabs" role="tablist" aria-label="Secciones del curso" class="flex min-w-max">
+          {tabs.map((tab) => (
+            <button type="button" role="tab" id={`tab-${tab.id}`} data-tab={tab.id} aria-controls={`panel-${tab.id}`} aria-selected="false" tabindex="-1" class={tabClass}>
+              {tab.label}
+              {tab.id !== "detalles" && <span data-count={tab.id} class={countClass}>0</span>}
+              {tab.id === "alumnos" && <span data-count="alumnos-pending" class="hidden rounded-full bg-amber-400/20 px-2 py-0.5 text-xs tabular-nums text-amber-200" title="Solicitudes pendientes">0</span>}
+            </button>
+          ))}
+        </div>
+      </div>
 
-      <h2 class="mt-12 text-xl font-bold">Lecciones ({lessons.length})</h2>
-      <ol class="mt-4 space-y-3">
-        {lessons.map((lesson, index) => (
-          <li class="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <strong>{index + 1}. {lesson.title}</strong>
-              <form method="post" action="/api/admin/lesson-delete">
-                <input type="hidden" name="slug" value={course.slug} /><input type="hidden" name="lesson_id" value={lesson.id} />
-                <button type="submit" class={danger}>Borrar lección</button>
-              </form>
+      <!-- Contenido -->
+      <div role="tabpanel" id="panel-contenido" aria-labelledby="tab-contenido" tabindex="0" class="mt-6 focus-visible:outline-none" hidden>
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <form id="module-form" class="flex w-full flex-wrap items-end gap-3 sm:w-auto sm:flex-1">
+            <div class="min-w-0 flex-1 sm:max-w-sm">
+              <label for="module-title" class={label}>Nuevo módulo</label>
+              <input id="module-title" required minlength="2" maxlength="120" autocomplete="off" placeholder="Ej. Fundamentos" class={input} />
             </div>
-            <div class="mt-3 flex flex-wrap gap-2">
-              <form method="post" action="/api/admin/lesson-move">
-                <input type="hidden" name="slug" value={course.slug} /><input type="hidden" name="lesson_id" value={lesson.id} />
-                <button name="direction" value="up" type="submit" disabled={index === 0} aria-label={`Subir la lección ${index + 1}`} class={danger + " disabled:opacity-40"}>↑ Subir</button>
-              </form>
-              <form method="post" action="/api/admin/lesson-move">
-                <input type="hidden" name="slug" value={course.slug} /><input type="hidden" name="lesson_id" value={lesson.id} />
-                <button name="direction" value="down" type="submit" disabled={index === lessons.length - 1} aria-label={`Bajar la lección ${index + 1}`} class={danger + " disabled:opacity-40"}>↓ Bajar</button>
-              </form>
+            <button type="submit" class={btnPrimary}>+ Añadir módulo</button>
+          </form>
+          <div class="flex flex-wrap gap-3">
+            <button type="button" id="add-lesson-btn" class={btnAccent}>+ Lección</button>
+            <button type="button" id="bulk-btn" class={btnAccent}>Pegar varios enlaces</button>
+          </div>
+        </div>
+        <p class={hint}>Arrastra módulos y lecciones para reordenarlos, o usa los botones ↑ ↓. Una lección puede pasar a otro módulo.</p>
+        <p id="order-status" class="mt-1 min-h-5 text-xs text-gray-400" aria-live="polite"></p>
+        <ol id="tree" class="mt-3 space-y-4" aria-label="Módulos del curso"></ol>
+        <div id="tree-empty" class="mt-3 hidden rounded-3xl border border-dashed border-white/15 p-10 text-center text-gray-400">
+          <p class="font-semibold text-white">Este curso aún no tiene módulos.</p>
+          <p class="mt-1 text-sm">Crea el primero arriba y añade lecciones pegando enlaces de YouTube.</p>
+        </div>
+      </div>
+
+      <!-- Detalles -->
+      <div role="tabpanel" id="panel-detalles" aria-labelledby="tab-detalles" tabindex="0" class="mt-6 grid gap-6 focus-visible:outline-none" hidden>
+        <form id="details-form" class={`${card} space-y-4`}>
+          <h2 class={sectionTitle}>Datos del curso</h2>
+          <div>
+            <label for="d-title" class={label}>Título</label>
+            <input id="d-title" required minlength="3" maxlength="120" value={course.title} class={input} />
+          </div>
+          <div>
+            <label for="d-summary" class={label}>Resumen</label>
+            <textarea id="d-summary" rows="3" maxlength="600" class={input}>{course.summary}</textarea>
+          </div>
+          <div>
+            <label for="d-description" class={label}>Descripción larga</label>
+            <textarea id="d-description" rows="8" maxlength="4000" class={input}>{course.description}</textarea>
+          </div>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label for="d-level" class={label}>Nivel</label>
+              <select id="d-level" class={input}>
+                {["inicial", "intermedio", "avanzado"].map((level) => <option value={level} selected={course.level === level}>{level[0].toUpperCase() + level.slice(1)}</option>)}
+              </select>
             </div>
-            <details class="mt-3">
-              <summary class="min-h-11 cursor-pointer py-2 text-sm font-semibold text-orange-300">Editar lección</summary>
-              <form method="post" action="/api/admin/lesson-update" class="mt-2 space-y-3">
-                <input type="hidden" name="slug" value={course.slug} /><input type="hidden" name="lesson_id" value={lesson.id} />
-                <div><label for={`lt-${lesson.id}`} class={label}>Título</label><input id={`lt-${lesson.id}`} name="title" required minlength="2" maxlength="140" value={lesson.title} class={inputClass} /></div>
-                <div><label for={`lb-${lesson.id}`} class={label}>Contenido</label><textarea id={`lb-${lesson.id}`} name="body" rows="5" maxlength="8000" class={inputClass}>{lesson.body}</textarea></div>
-                <div><label for={`lv-${lesson.id}`} class={label}>Enlace de video</label><input id={`lv-${lesson.id}`} name="video_url" type="url" value={lesson.video_url ?? ""} class={inputClass} /></div>
-                <button type="submit" class={primary}>Guardar lección</button>
-              </form>
-            </details>
-            <form method="post" action="/api/admin/upload" enctype="multipart/form-data" class="mt-3 flex flex-wrap items-center gap-3">
-              <input type="hidden" name="slug" value={course.slug} /><input type="hidden" name="lesson_id" value={lesson.id} /><input type="hidden" name="kind" value="resource" />
-              <label for={`lf-${lesson.id}`} class="text-sm text-gray-300">Adjuntar archivo</label>
-              <input id={`lf-${lesson.id}`} name="file" type="file" accept=".pdf,.zip,.txt,.png,.jpg,.jpeg,.webp" required class="text-sm text-gray-300" />
-              <button type="submit" class="min-h-11 rounded-xl border border-orange-400/50 px-4 text-sm font-semibold text-orange-300">Subir</button>
-            </form>
-          </li>
-        ))}
-      </ol>
-      <form method="post" action="/api/admin/lesson-add" class={card}>
-        <input type="hidden" name="slug" value={course.slug} />
-        <div><label for="l-title" class={label}>Título de la lección</label><input id="l-title" name="title" required minlength="2" maxlength="140" class={inputClass} /></div>
-        <div><label for="l-body" class={label}>Contenido (texto plano)</label><textarea id="l-body" name="body" rows="5" maxlength="8000" class={inputClass}></textarea></div>
-        <div><label for="l-video" class={label}>Enlace de video (opcional, https)</label><input id="l-video" name="video_url" type="url" class={inputClass} placeholder="https://" /></div>
-        <button type="submit" class={primary}>Añadir lección</button>
-      </form>
+            <label class="flex min-h-11 items-center gap-3 self-end text-gray-200">
+              <input id="d-published" type="checkbox" checked={course.published} class="h-5 w-5 accent-orange-500" />
+              Publicado (visible en el portal)
+            </label>
+          </div>
+          <p id="details-error" role="alert" class="hidden text-sm text-red-300"></p>
+          <button type="submit" id="details-save" class={btnPrimary}>Guardar cambios</button>
+        </form>
 
-      <h2 class="mt-12 text-xl font-bold">Material general</h2>
-      <ul class="mt-4 space-y-2">
-        {files.filter((f) => f.kind === "resource" && f.lesson_id === null).map((file) => (
-          <li class="flex flex-wrap items-center justify-between gap-3 text-sm"><a href={`/api/files/${file.id}`} class="text-orange-300 underline">{file.original_name}</a>
-            <form method="post" action="/api/admin/file-delete"><input type="hidden" name="slug" value={course.slug} /><input type="hidden" name="file_id" value={file.id} /><button type="submit" class={danger}>Borrar</button></form>
-          </li>
-        ))}
-      </ul>
-      <form method="post" action="/api/admin/upload" enctype="multipart/form-data" class={card}>
-        <input type="hidden" name="slug" value={course.slug} /><input type="hidden" name="kind" value="resource" />
-        <div><label for="m-file" class={label}>Archivo (PDF, ZIP, TXT o imagen)</label><input id="m-file" name="file" type="file" accept=".pdf,.zip,.txt,.png,.jpg,.jpeg,.webp" required class="mt-2 block w-full text-sm text-gray-300" /></div>
-        <button type="submit" class={primary}>Subir material</button>
-      </form>
+        <form id="cover-form" class={`${card} space-y-4`}>
+          <h2 class={sectionTitle}>Portada</h2>
+          <div id="cover-box" class="max-w-md overflow-hidden rounded-2xl border border-white/10 bg-white/5"></div>
+          <div>
+            <label for="cover-file" class={label}>Imagen (PNG, JPG o WEBP, máx. 25 MB)</label>
+            <input id="cover-file" type="file" accept=".png,.jpg,.jpeg,.webp" class="mt-2 block w-full text-sm text-gray-300" />
+          </div>
+          <div class="flex flex-wrap gap-3">
+            <button type="submit" id="cover-upload" class={btnPrimary}>Subir portada</button>
+            <span id="cover-actions" class="contents"></span>
+          </div>
+        </form>
 
-      <h2 class="mt-12 text-xl font-bold">Alumnos con acceso</h2>
-      <ul class="mt-4 space-y-2">
-        {enrollments.map((row) => (
-          <li class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-sm">
-            <span>{row.name} <span class="text-slate-400">({row.email})</span> · {row.status === "active" ? "Activo" : "Pendiente"}</span>
-            <form method="post" action="/api/admin/enroll" class="flex gap-2">
-              <input type="hidden" name="slug" value={course.slug} /><input type="hidden" name="user_id" value={row.user_id} />
-              {row.status === "pending" && <button name="status" value="active" type="submit" class="min-h-11 rounded-xl bg-orange-500 px-4 font-semibold text-white">Aprobar</button>}
-              <button name="status" value="none" type="submit" class={danger}>Quitar</button>
-            </form>
-          </li>
-        ))}
-      </ul>
-      <form method="post" action="/api/admin/enroll" class={card}>
-        <input type="hidden" name="slug" value={course.slug} /><input type="hidden" name="status" value="active" />
-        <div><label for="e-email" class={label}>Dar acceso por correo (la cuenta debe existir)</label><input id="e-email" name="email" type="email" required class={inputClass} /></div>
-        <button type="submit" class={primary}>Dar acceso</button>
-      </form>
+        <section class="rounded-3xl border border-red-400/30 bg-red-400/5 p-5 sm:p-6" aria-labelledby="danger-title">
+          <h2 id="danger-title" class="text-lg font-bold text-red-300">Zona peligrosa</h2>
+          <p class="mt-2 text-sm text-gray-300">Borrar el curso elimina módulos, lecciones, archivos, inscripciones y progreso. No se puede deshacer.</p>
+          <label for="delete-confirm" class={`${label} mt-4`}>Escribe <code class="rounded bg-white/10 px-1.5 py-0.5">{course.slug}</code> para confirmar</label>
+          <div class="mt-2 flex flex-wrap gap-3">
+            <input id="delete-confirm" autocomplete="off" class={`${input} max-w-sm`} />
+            <button type="button" id="delete-btn" class={btnDanger} disabled>Borrar curso</button>
+          </div>
+        </section>
+      </div>
 
-      <h2 class="mt-12 text-xl font-bold">Zona peligrosa</h2>
-      <form method="post" action="/api/admin/course-delete" class="mt-4" id="delete-form">
-        <input type="hidden" name="slug" value={course.slug} />
-        <button type="submit" class="min-h-11 rounded-xl border border-red-400/50 px-4 text-sm font-semibold text-red-300 hover:bg-red-400/10">Borrar curso con sus lecciones y archivos</button>
-      </form>
+      <!-- Material -->
+      <div role="tabpanel" id="panel-material" aria-labelledby="tab-material" tabindex="0" class="mt-6 focus-visible:outline-none" hidden>
+        <form id="material-form" class={`${card} space-y-4`}>
+          <h2 class={sectionTitle}>Material del curso</h2>
+          <p class="text-sm text-gray-400">Archivos generales para todos los alumnos. Los de cada lección se adjuntan desde la pestaña Contenido.</p>
+          <div>
+            <label for="material-file" class={label}>Archivos (PDF, ZIP, TXT o imagen, máx. 25 MB cada uno)</label>
+            <input id="material-file" type="file" multiple accept=".pdf,.zip,.txt,.png,.jpg,.jpeg,.webp" class="mt-2 block w-full text-sm text-gray-300" />
+          </div>
+          <button type="submit" id="material-upload" class={btnPrimary}>Subir material</button>
+        </form>
+        <ul id="material-list" class="mt-4 space-y-2" aria-label="Material subido"></ul>
+        <p id="material-empty" class="mt-4 hidden rounded-2xl border border-dashed border-white/15 p-8 text-center text-gray-400">Aún no hay material general.</p>
+      </div>
+
+      <!-- Alumnos -->
+      <div role="tabpanel" id="panel-alumnos" aria-labelledby="tab-alumnos" tabindex="0" class="mt-6 focus-visible:outline-none" hidden>
+        <form id="enroll-form" class={`${card} flex flex-wrap items-end gap-3`}>
+          <div class="min-w-0 flex-1 sm:max-w-md">
+            <label for="enroll-email" class={label}>Dar acceso por correo</label>
+            <input id="enroll-email" type="email" required autocomplete="off" placeholder="alumno@correo.com" class={input} />
+            <p class={hint}>La cuenta debe existir.</p>
+          </div>
+          <button type="submit" class={btnPrimary}>Dar acceso</button>
+        </form>
+        <ul id="enroll-list" class="mt-4 space-y-3" aria-label="Alumnos inscritos"></ul>
+        <p id="enroll-empty" class="mt-4 hidden rounded-2xl border border-dashed border-white/15 p-8 text-center text-gray-400">Aún no hay alumnos inscritos ni solicitudes.</p>
+      </div>
     </div>
   </section>
+
+  <LessonDialog />
+  <BulkDialog />
+  <ToastRegion />
+  <script id="admin-data" type="application/json" is:inline set:html={data} />
 </Layout>
 
 <script>
-  document.getElementById("delete-form")?.addEventListener("submit", (event) => {
-    if (!confirm("¿Borrar el curso, sus lecciones y archivos? No se puede deshacer.")) event.preventDefault();
-  });
+  import "../../scripts/admin/editor.ts";
 </script>

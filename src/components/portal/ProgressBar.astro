@@ -1,0 +1,23 @@
+---
+interface Props {
+  percent: number;
+  label?: string;
+  size?: "sm" | "md";
+  id?: string;
+}
+const { percent, label = "Progreso del curso", size = "md", id } = Astro.props;
+const value = Math.max(0, Math.min(100, Math.round(percent)));
+---
+
+<div
+  role="progressbar"
+  aria-label={label}
+  aria-valuemin="0"
+  aria-valuemax="100"
+  aria-valuenow={value}
+  data-progress-bar
+  id={id}
+  class:list={["w-full overflow-hidden rounded-full bg-white/10", size === "sm" ? "h-1.5" : "h-2.5"]}
+>
+  <div data-progress-fill class="h-full rounded-full bg-orange-500 motion-safe:transition-[width] motion-safe:duration-500" style={`width:${value}%`}></div>
+</div>

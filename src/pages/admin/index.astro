@@ -1,88 +1,131 @@
 ---
 import Layout from "../../layouts/Layout.astro";
-import { currentUser, listAdminCourses, listAdminEnrollments } from "../../server/api";
-import { redirect } from "../../server/constants";
+import NewCourseDialog from "../../components/admin/NewCourseDialog.astro";
+import StatCard from "../../components/admin/StatCard.astro";
+import ToastRegion from "../../components/admin/ToastRegion.astro";
+import { badge, btnAccent, btnPrimary, card, input, sectionTitle } from "../../components/admin/classes";
+import type { AdminCourse, PendingRow, Stats } from "../../server/admin";
+import { failureResponse, getStats, listCourses, listPendingEnrollments, requireAdmin, safeJson } from "../../server/admin";
 
 export const prerender = false;
 
-const user = await currentUser(Astro.request);
-if (!user) return redirect("/acceso");
-if (user.role !== "admin") return new Response("Prohibido", { status: 403 });
+const gate = await requireAdmin(Astro.request);
+if ("response" in gate) return gate.response;
 
-const courses = await listAdminCourses(Astro.request);
-const pending = (await listAdminEnrollments(Astro.request)).filter((row) => row.status === "pending");
-const error = Astro.url.searchParams.get("error");
+let stats!: Stats;
+let courses!: AdminCourse[];
+let pending!: PendingRow[];
+try {
+  [stats, courses, pending] = await Promise.all([getStats(Astro.request), listCourses(Astro.request), listPendingEnrollments(Astro.request)]);
+} catch (error) {
+  const response = failureResponse(error);
+  if (response) return response;
+  throw error;
+}
 
-const inputClass =
-  "w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-white placeholder-gray-400 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-orange-500";
+const date = new Intl.DateTimeFormat("es", { dateStyle: "medium", timeStyle: "short" });
+const statusLabel: Record<string, string> = { active: "Activo", pending: "Pendiente" };
+const data = safeJson({ courses, pending });
 ---
 
 <Layout title="Administración | Alexander Polanco" noindex>
-  <section class="bg-surface px-6 pb-20 pt-32 text-white lg:px-10">
-    <div class="mx-auto max-w-5xl">
-      <a href="/portal" class="text-sm text-orange-300 underline">← Mi portal</a>
-      <h1 class="mt-4 text-3xl font-black tracking-tight sm:text-4xl">Administración de cursos</h1>
-      {error && <p role="alert" class="mt-4 rounded-2xl border border-red-400/30 bg-red-400/10 p-4 text-red-200">Revisa los datos: el título necesita al menos 3 caracteres.</p>}
-
-      <h2 class="mt-10 text-xl font-bold">Solicitudes pendientes ({pending.length})</h2>
-      {pending.length === 0 ? (
-        <p class="mt-3 text-slate-300">No hay solicitudes.</p>
-      ) : (
-        <ul class="mt-4 space-y-3">
-          {pending.map((row) => (
-            <li class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-4">
-              <span>{row.name} <span class="text-slate-400">({row.email})</span> pide <strong>{row.course_slug}</strong></span>
-              <span class="flex gap-2">
-                {["active", "none"].map((status) => (
-                  <form method="post" action="/api/admin/enroll">
-                    <input type="hidden" name="slug" value={row.course_slug} />
-                    <input type="hidden" name="user_id" value={row.user_id} />
-                    <input type="hidden" name="status" value={status} />
-                    <button type="submit" class={`min-h-11 rounded-xl px-4 text-sm font-semibold ${status === "active" ? "bg-orange-500 text-white hover:bg-orange-400" : "border border-white/15 text-gray-200 hover:border-red-400/60"}`}>
-                      {status === "active" ? "Aprobar" : "Rechazar"}
-                    </button>
-                  </form>
-                ))}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <h2 class="mt-12 text-xl font-bold">Cursos</h2>
-      {courses.length === 0 ? (
-        <p class="mt-3 text-slate-300">Aún no has creado cursos.</p>
-      ) : (
-        <ul class="mt-4 space-y-3">
-          {courses.map((course) => (
-            <li class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-4">
-              <span><strong>{course.title}</strong> <span class={`ml-2 rounded-full px-2 py-0.5 text-xs ${course.published ? "bg-green-400/15 text-green-200" : "bg-white/10 text-gray-300"}`}>{course.published ? "Publicado" : "Borrador"}</span></span>
-              <a href={`/admin/${course.slug}`} class="inline-flex min-h-11 items-center rounded-xl border border-orange-400/50 px-4 text-sm font-semibold text-orange-300 hover:bg-orange-400/10">Editar</a>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <h2 class="mt-12 text-xl font-bold">Crear curso</h2>
-      <form method="post" action="/api/admin/course-save" class="mt-4 space-y-4 rounded-3xl border border-white/10 bg-white/[0.04] p-6">
+  <section class="bg-surface px-4 pb-20 pt-28 text-white sm:px-6 sm:pt-32 lg:px-10">
+    <div class="mx-auto max-w-6xl">
+      <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <label for="new-title" class="block text-sm font-medium text-gray-200">Título</label>
-          <input id="new-title" name="title" required minlength="3" maxlength="120" class={inputClass} />
+          <a href="/portal" class="text-sm text-orange-300 underline">← Mi portal</a>
+          <h1 class="mt-3 text-3xl font-black tracking-tight sm:text-4xl">Administración</h1>
+          <p class="mt-1 text-sm text-gray-400">Cursos, alumnos y solicitudes de acceso.</p>
         </div>
-        <div>
-          <label for="new-summary" class="block text-sm font-medium text-gray-200">Resumen</label>
-          <textarea id="new-summary" name="summary" rows="3" maxlength="600" class={inputClass}></textarea>
+        <div class="flex flex-wrap gap-3">
+          <a href="/admin/alumnos" class={btnAccent}>Ver alumnos</a>
+          <button type="button" id="new-course-btn" class={btnPrimary}>+ Nuevo curso</button>
         </div>
-        <div>
-          <label for="new-level" class="block text-sm font-medium text-gray-200">Nivel</label>
-          <select id="new-level" name="level" class={inputClass}>
-            <option value="inicial">Inicial</option>
-            <option value="intermedio">Intermedio</option>
-            <option value="avanzado">Avanzado</option>
-          </select>
+      </div>
+
+      <h2 class="sr-only">Resumen</h2>
+      <div class="mt-8 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
+        <StatCard label="Cursos" value={stats.courses} stat="courses" />
+        <StatCard label="Publicados" value={stats.publishedCourses} stat="publishedCourses" />
+        <StatCard label="Alumnos" value={stats.students} stat="students" href="/admin/alumnos" />
+        <StatCard label="Inscripciones activas" value={stats.activeEnrollments} stat="activeEnrollments" />
+        <StatCard label="Solicitudes" value={stats.pendingRequests} stat="pendingRequests" tone="warn" />
+        <StatCard label="Lecciones" value={stats.lessons} stat="lessons" />
+      </div>
+
+      <div class="mt-10 grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <section aria-labelledby="pending-title" class={card}>
+          <h2 id="pending-title" class={sectionTitle}>Solicitudes pendientes <span id="pending-count" class={badge.warn}>{pending.length}</span></h2>
+          <ul id="pending-list" class="mt-4 space-y-3"></ul>
+          <p id="pending-empty" class="mt-3 hidden text-sm text-gray-400">No hay solicitudes pendientes.</p>
+        </section>
+
+        <section aria-labelledby="top-title" class={card}>
+          <h2 id="top-title" class={sectionTitle}>Cursos más seguidos</h2>
+          {stats.topCourses.length === 0 ? (
+            <p class="mt-3 text-sm text-gray-400">Aún no hay alumnos inscritos.</p>
+          ) : (
+            <ol class="mt-4 space-y-4">
+              {stats.topCourses.map((course) => (
+                <li>
+                  <div class="flex items-baseline justify-between gap-3 text-sm">
+                    <a href={`/admin/${encodeURIComponent(course.slug)}`} class="min-w-0 truncate font-semibold text-white hover:text-orange-300">{course.title}</a>
+                    <span class="shrink-0 text-gray-400">{course.students} alumnos</span>
+                  </div>
+                  <div class="mt-2 h-2 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-label={`Progreso medio de ${course.title}`} aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(course.averageProgress)}>
+                    <div class="h-full rounded-full bg-orange-500" style={`width:${Math.max(0, Math.min(100, Math.round(course.averageProgress)))}%`}></div>
+                  </div>
+                  <p class="mt-1 text-xs text-gray-400">Progreso medio {Math.round(course.averageProgress)}%</p>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+      </div>
+
+      <section aria-labelledby="recent-title" class={`${card} mt-6`}>
+        <h2 id="recent-title" class={sectionTitle}>Actividad reciente</h2>
+        {stats.recent.length === 0 ? (
+          <p class="mt-3 text-sm text-gray-400">Sin actividad todavía.</p>
+        ) : (
+          <ul class="mt-4 divide-y divide-white/10">
+            {stats.recent.map((row) => (
+              <li class="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+                <span class="min-w-0">
+                  <strong class="text-white">{row.userName}</strong>
+                  <span class="text-gray-400"> · {row.email}</span><br />
+                  <a href={`/admin/${encodeURIComponent(row.courseSlug)}#alumnos`} class="text-orange-300 hover:underline">{row.courseTitle}</a>
+                </span>
+                <span class="flex items-center gap-3">
+                  <span class={row.status === "active" ? badge.ok : badge.warn}>{statusLabel[row.status] ?? row.status}</span>
+                  <time class="text-xs text-gray-400" datetime={row.createdAt}>{date.format(new Date(row.createdAt))}</time>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section aria-labelledby="courses-title" class="mt-10">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="courses-title" class="text-xl font-bold">Cursos</h2>
+          <div class="w-full sm:w-72">
+            <label for="course-search" class="sr-only">Buscar curso</label>
+            <input id="course-search" type="search" placeholder="Buscar curso…" autocomplete="off" class={input} />
+          </div>
         </div>
-        <button type="submit" class="min-h-12 rounded-2xl bg-orange-500 px-6 font-semibold text-white hover:bg-orange-400">Crear como borrador</button>
-      </form>
+        <p id="courses-status" class="sr-only" aria-live="polite"></p>
+        <ul id="courses-list" class="mt-4 grid gap-4 md:grid-cols-2"></ul>
+        <p id="courses-empty" class="mt-4 hidden rounded-2xl border border-dashed border-white/15 p-8 text-center text-gray-400"></p>
+      </section>
     </div>
   </section>
+
+  <NewCourseDialog />
+  <ToastRegion />
+  <script id="admin-data" type="application/json" is:inline set:html={data} />
 </Layout>
+
+<script>
+  import "../../scripts/admin/dashboard.ts";
+</script>

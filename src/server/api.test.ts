@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it } from 'node:test';
-import { apiFetch, currentUser, forwardedHeaders, getAdminCourse, isValidResetToken } from './api.ts';
-import { adminAction, logout, portalRequest, profileAction } from './bff.ts';
+import { apiFetch, currentUser, forwardedHeaders, isValidResetToken } from './api.ts';
+import { logout, profileAction } from './bff.ts';
 import { proxyRequest } from './proxy.ts';
 
 type Call = { url: string; method: string; headers: Headers; body: unknown };
@@ -84,23 +84,6 @@ describe('header forwarding', () => {
     assert.equal(await currentUser(withCookie), null);
   });
 
-  it('maps the camelCase API shapes to what the pages use', async () => {
-    answer = () =>
-      json(200, {
-        course: { slug: 'c', title: 'C', summary: '', level: 'inicial', published: true },
-        lessons: [{ id: 1, position: 1, title: 'L', body: 'b', videoUrl: 'https://v.test' }],
-        files: [{ id: 'f1', kind: 'resource', lessonId: null, originalName: 'a.pdf', mime: 'application/pdf', size: 3 }],
-        enrollments: [{ userId: 7, courseSlug: 'c', status: 'pending', name: 'N', email: 'n@x.co' }],
-      });
-    const detail = await getAdminCourse(new Request(`${SITE}/`), 'c');
-    assert.equal(detail?.lessons[0].video_url, 'https://v.test');
-    assert.equal(detail?.files[0].original_name, 'a.pdf');
-    assert.equal(detail?.files[0].lesson_id, null);
-    assert.equal(detail?.enrollments[0].user_id, 7);
-    answer = () => json(404, { error: 'x' });
-    assert.equal(await getAdminCourse(new Request(`${SITE}/`), 'zzz'), null);
-  });
-
   it('validates a reset token through the API', async () => {
     answer = () => json(200, { valid: true });
     assert.equal(await isValidResetToken(new Request(`${SITE}/`), 'a b'), true);
@@ -153,87 +136,8 @@ describe('proxy', () => {
   });
 });
 
-describe('admin form adapter', () => {
-  const admin = (fields: Record<string, string | Blob>, action: string) =>
-    adminAction(form(fields, { cookie: 'session=abc', origin: SITE, host: 'localhost:4321' }, `/api/admin/${action}`), action);
-
-  it('course-save creates a course and redirects to its page', async () => {
-    answer = () => json(201, { slug: 'mi-curso', title: 'Mi curso' });
-    const res = await admin({ title: 'Mi curso', summary: 's', level: 'avanzado', published: 'on' }, 'course-save');
-    assert.equal(location(res), '/admin/mi-curso?guardado=1');
-    assert.equal(calls[0].method, 'POST');
-    assert.equal(calls[0].url, 'http://api.internal:8080/api/admin/courses');
-    assert.deepEqual(JSON.parse(String(calls[0].body)), { title: 'Mi curso', summary: 's', level: 'avanzado', published: true });
-  });
-
-  it('course-save updates an existing slug and maps 400/409 to error=datos', async () => {
-    answer = () => json(200, { slug: 'mi-curso' });
-    const ok = await admin({ slug: 'mi-curso', title: 'Mi curso', level: 'nada' }, 'course-save');
-    assert.equal(location(ok), '/admin/mi-curso?guardado=1');
-    assert.equal(calls[0].method, 'PUT');
-    assert.equal(JSON.parse(String(calls[0].body)).level, 'inicial');
-    answer = () => json(409, { error: 'existe' });
-    assert.equal(location(await admin({ title: 'Mi curso' }, 'course-save')), '/admin?error=datos');
-    assert.equal(location(await admin({ title: 'ab' }, 'course-save')), '/admin?error=datos');
-  });
-
-  it('lesson-add maps a bad title and an API refusal to error=leccion', async () => {
-    assert.equal(location(await admin({ slug: 'c', title: 'x' }, 'lesson-add')), '/admin/c?error=leccion');
-    assert.equal(calls.length, 0);
-    answer = () => json(404, { error: 'no' });
-    assert.equal(location(await admin({ slug: 'c', title: 'Lección uno', video_url: 'javascript:alert(1)' }, 'lesson-add')), '/admin/c?error=leccion');
-    assert.equal(JSON.parse(String(calls[0].body)).videoUrl, null);
-    answer = () => json(201, { id: 3 });
-    assert.equal(location(await admin({ slug: 'c', title: 'Lección uno' }, 'lesson-add')), '/admin/c?guardado=1');
-  });
-
-  it('enroll sends userId or email and maps failures to error=acceso', async () => {
-    answer = () => new Response(null, { status: 400 });
-    assert.equal(location(await admin({ slug: 'c', status: 'active', email: ' A@B.co ' }, 'enroll')), '/admin/c?error=acceso');
-    assert.deepEqual(JSON.parse(String(calls[0].body)), { email: 'a@b.co', status: 'active' });
-    assert.equal(location(await admin({ slug: 'c', status: 'bogus' }, 'enroll')), '/admin/c?error=acceso');
-    answer = () => new Response(null, { status: 204 });
-    assert.equal(location(await admin({ slug: 'c', status: 'none', user_id: '9' }, 'enroll')), '/admin/c?guardado=1');
-    assert.deepEqual(JSON.parse(String(calls[1].body)), { userId: 9, status: 'none' });
-  });
-
-  it('upload posts multipart and maps 400 to error=archivo', async () => {
-    answer = () => new Response(null, { status: 400 });
-    const res = await admin({ slug: 'c', kind: 'cover', file: new Blob([new Uint8Array([1, 2])]) }, 'upload');
-    assert.equal(location(res), '/admin/c?error=archivo');
-    assert.ok(calls[0].body instanceof FormData);
-    assert.equal((calls[0].body as FormData).get('kind'), 'cover');
-    assert.equal(calls[0].headers.get('content-type'), null);
-  });
-
-  it('401 goes to the login page and 403 is forbidden', async () => {
-    answer = () => new Response(null, { status: 401 });
-    assert.equal(location(await admin({ slug: 'c' }, 'course-delete')), '/acceso');
-    answer = () => new Response(null, { status: 403 });
-    assert.equal((await admin({ slug: 'c' }, 'course-delete')).status, 403);
-  });
-
-  it('refuses cross-site posts', async () => {
-    const request = form({ slug: 'c' }, { origin: 'https://evil.test', host: 'localhost:4321' });
-    assert.equal((await adminAction(request, 'course-delete')).status, 403);
-    assert.equal(calls.length, 0);
-  });
-});
-
 describe('portal, profile and logout adapters', () => {
   const headers = { cookie: 'session=abc', origin: SITE, host: 'localhost:4321' };
-
-  it('portal request maps the API answer', async () => {
-    answer = () => json(200, { status: 'pending' });
-    assert.equal(location(await portalRequest(form({ slug: 'curso' }, headers))), '/portal?solicitud=ok');
-    assert.equal(calls[0].url, 'http://api.internal:8080/api/portal/courses/curso/request');
-    answer = () => json(200, { status: 'active' });
-    assert.equal(location(await portalRequest(form({ slug: 'curso' }, headers))), '/portal/curso');
-    answer = () => json(404, { error: 'no' });
-    assert.equal(location(await portalRequest(form({ slug: 'nada' }, headers))), '/portal?solicitud=error');
-    answer = () => new Response(null, { status: 401 });
-    assert.equal(location(await portalRequest(form({ slug: 'curso' }, headers))), '/acceso');
-  });
 
   it('profile avatar error, success and name', async () => {
     const png = new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47])]);

@@ -1,0 +1,57 @@
+---
+import type { PortalCourseItem } from "../../server/portal";
+import ProgressBar from "./ProgressBar.astro";
+
+interface Props {
+  course: PortalCourseItem;
+}
+const { course } = Astro.props;
+const levels: Record<string, string> = { inicial: "Inicial", intermedio: "Intermedio", avanzado: "Avanzado" };
+const active = course.access === "active";
+const progress = course.progress;
+const started = !!progress && (progress.completed > 0 || course.lastLessonId !== null);
+const href = course.lastLessonId
+  ? `/portal/${course.slug}?leccion=${course.lastLessonId}`
+  : `/portal/${course.slug}`;
+const btn = "inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-sm font-semibold";
+---
+
+<li class="flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04]">
+  {course.coverId ? (
+    <img src={`/api/files/${course.coverId}`} alt="" loading="lazy" class="aspect-video w-full object-cover" />
+  ) : (
+    <div class="flex aspect-video w-full items-center justify-center bg-gradient-to-br from-orange-500/20 to-white/5 text-4xl font-black text-orange-300" aria-hidden="true">
+      {course.title.charAt(0).toUpperCase()}
+    </div>
+  )}
+  <div class="flex flex-1 flex-col p-5">
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="rounded-full border border-orange-400/40 px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider text-orange-300">{levels[course.level] ?? course.level}</span>
+      {!course.published && <span class="rounded-full border border-white/20 px-2.5 py-0.5 text-xs text-gray-300">Borrador</span>}
+    </div>
+    <h3 class="mt-2 text-lg font-bold">{course.title}</h3>
+    {course.summary && <p class="mt-2 line-clamp-3 text-sm text-slate-300">{course.summary}</p>}
+
+    {active && progress && (
+      <div class="mt-4">
+        <div class="mb-1.5 flex justify-between text-xs text-slate-300">
+          <span>{progress.completed} de {progress.total} lecciones</span>
+          <span class="font-semibold">{progress.percent}%</span>
+        </div>
+        <ProgressBar percent={progress.percent} label={`Progreso de ${course.title}`} size="sm" />
+      </div>
+    )}
+
+    <div class="mt-auto pt-5">
+      {active ? (
+        <a href={href} class:list={[btn, "bg-orange-500 text-white hover:bg-orange-400"]}>
+          {started ? "Continuar" : "Empezar"}<span class="sr-only">: {course.title}</span>
+        </a>
+      ) : course.access === "pending" ? (
+        <p class:list={[btn, "border border-white/15 text-gray-300"]}>Solicitud enviada</p>
+      ) : (
+        <button type="button" data-request-slug={course.slug} class:list={[btn, "border border-orange-400/50 text-orange-300 hover:bg-orange-400/10 disabled:opacity-60"]}>Solicitar acceso</button>
+      )}
+    </div>
+  </div>
+</li>

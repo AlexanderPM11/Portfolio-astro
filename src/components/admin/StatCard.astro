@@ -1,0 +1,17 @@
+---
+interface Props {
+  label: string;
+  value: number;
+  stat: string;
+  href?: string;
+  tone?: 'default' | 'warn';
+}
+const { label, value, stat, href, tone = 'default' } = Astro.props;
+const Tag = href ? 'a' : 'div';
+const classes = `block rounded-2xl border p-4 ${tone === 'warn' && value > 0 ? 'border-amber-400/40 bg-amber-400/10' : 'border-white/10 bg-white/[0.04]'} ${href ? 'motion-safe:transition hover:border-orange-400/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500' : ''}`;
+---
+
+<Tag class={classes} href={href}>
+  <p class="text-xs font-semibold uppercase tracking-wide text-gray-400">{label}</p>
+  <p class="mt-1 text-3xl font-black tabular-nums text-white" data-stat={stat}>{value}</p>
+</Tag>

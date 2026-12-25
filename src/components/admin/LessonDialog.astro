@@ -1,0 +1,57 @@
+---
+import { btnPrimary, btnSecondary, drawer, hint, iconBtn, input, label } from "./classes";
+---
+
+<dialog id="lesson-dialog" class={drawer} aria-labelledby="lesson-heading">
+  <form id="lesson-form" class="flex min-h-full flex-col gap-4 p-5 sm:p-6" method="dialog" novalidate>
+    <div class="flex items-start justify-between gap-3">
+      <h2 id="lesson-heading" class="text-lg font-bold">Lección</h2>
+      <button type="button" id="lesson-close" class={iconBtn} aria-label="Cerrar panel">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 18L18 6M6 6l12 12"></path></svg>
+      </button>
+    </div>
+
+    <div id="lesson-module-wrap">
+      <label for="lesson-module" class={label}>Módulo</label>
+      <select id="lesson-module" class={input}></select>
+    </div>
+
+    <div>
+      <label for="lesson-url" class={label}>Enlace de video (YouTube u otro https)</label>
+      <input id="lesson-url" type="url" inputmode="url" autocomplete="off" placeholder="https://www.youtube.com/watch?v=…" class={input} />
+      <p id="lesson-url-hint" class={hint} aria-live="polite">Pega un enlace de YouTube: se autocompleta el título.</p>
+      <div id="lesson-preview" class="mt-3 hidden overflow-hidden rounded-2xl border border-white/10"></div>
+    </div>
+
+    <div>
+      <label for="lesson-title" class={label}>Título</label>
+      <input id="lesson-title" required minlength="2" maxlength="140" autocomplete="off" class={input} />
+    </div>
+
+    <div>
+      <label for="lesson-duration" class={label}>Duración (minutos, opcional)</label>
+      <input id="lesson-duration" type="number" min="0" max="1000" step="1" inputmode="numeric" class={input} />
+    </div>
+
+    <div>
+      <label for="lesson-body" class={label}>Contenido (texto plano)</label>
+      <textarea id="lesson-body" rows="6" maxlength="8000" class={input}></textarea>
+    </div>
+
+    <fieldset class="space-y-3 rounded-2xl border border-white/10 p-4">
+      <legend class="px-2 text-sm font-medium text-gray-200">Recursos de la lección</legend>
+      <ul id="lesson-files" class="space-y-2"></ul>
+      <div>
+        <label for="lesson-file" class="text-sm text-gray-300">Adjuntar archivo (PDF, ZIP, TXT o imagen, máx. 25 MB)</label>
+        <input id="lesson-file" type="file" accept=".pdf,.zip,.txt,.png,.jpg,.jpeg,.webp" class="mt-2 block w-full text-sm text-gray-300" />
+      </div>
+    </fieldset>
+
+    <p id="lesson-error" role="alert" class="hidden text-sm text-red-300"></p>
+
+    <div class="sticky bottom-0 -mx-5 mt-auto flex flex-wrap justify-end gap-3 border-t border-white/10 bg-surface-2 px-5 py-4 sm:-mx-6 sm:px-6">
+      <button type="button" id="lesson-cancel" class={btnSecondary}>Cancelar</button>
+      <button type="submit" id="lesson-submit" class={btnPrimary}>Guardar lección</button>
+    </div>
+  </form>
+</dialog>

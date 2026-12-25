@@ -1,0 +1,63 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import ToastRegion from "../../components/admin/ToastRegion.astro";
+import { card, input } from "../../components/admin/classes";
+import type { StudentRow } from "../../server/admin";
+import { failureResponse, listStudents, requireAdmin, safeJson } from "../../server/admin";
+
+export const prerender = false;
+
+const gate = await requireAdmin(Astro.request);
+if ("response" in gate) return gate.response;
+
+const search = (Astro.url.searchParams.get("search") ?? "").slice(0, 100);
+let students!: StudentRow[];
+try {
+  students = await listStudents(Astro.request, search);
+} catch (error) {
+  const response = failureResponse(error);
+  if (response) return response;
+  throw error;
+}
+const data = safeJson({ students, search });
+---
+
+<Layout title="Alumnos | Administración" noindex>
+  <section class="bg-surface px-4 pb-20 pt-28 text-white sm:px-6 sm:pt-32 lg:px-10">
+    <div class="mx-auto max-w-6xl">
+      <a href="/admin" class="text-sm text-orange-300 underline">← Administración</a>
+      <h1 class="mt-3 text-3xl font-black tracking-tight sm:text-4xl">Alumnos</h1>
+      <p class="mt-1 text-sm text-gray-400">Todas las cuentas registradas y su actividad.</p>
+
+      <form method="get" role="search" class="mt-6 max-w-md" id="students-search-form">
+        <label for="students-search" class="sr-only">Buscar por nombre o correo</label>
+        <input id="students-search" name="search" type="search" value={search} placeholder="Buscar por nombre o correo…" autocomplete="off" class={input} />
+      </form>
+      <p id="students-status" class="mt-3 text-sm text-gray-400" aria-live="polite"></p>
+
+      <div class={`${card} mt-4 overflow-x-auto p-0 sm:p-0`}>
+        <table class="w-full min-w-[40rem] text-left text-sm">
+          <caption class="sr-only">Listado de alumnos</caption>
+          <thead class="border-b border-white/10 text-xs uppercase tracking-wide text-gray-400">
+            <tr>
+              <th scope="col" class="px-4 py-3 font-semibold">Alumno</th>
+              <th scope="col" class="px-4 py-3 font-semibold">Rol</th>
+              <th scope="col" class="px-4 py-3 font-semibold">Alta</th>
+              <th scope="col" class="px-4 py-3 text-right font-semibold">Cursos</th>
+              <th scope="col" class="px-4 py-3 font-semibold">Última actividad</th>
+            </tr>
+          </thead>
+          <tbody id="students-body" class="divide-y divide-white/10"></tbody>
+        </table>
+        <p id="students-empty" class="hidden p-8 text-center text-gray-400"></p>
+      </div>
+    </div>
+  </section>
+
+  <ToastRegion />
+  <script id="admin-data" type="application/json" is:inline set:html={data} />
+</Layout>
+
+<script>
+  import "../../scripts/admin/students.ts";
+</script>

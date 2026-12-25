@@ -1,0 +1,23 @@
+---
+import { btnPrimary, btnSecondary, dialog, hint, input, label } from "./classes";
+---
+
+<dialog id="bulk-dialog" class={dialog} aria-labelledby="bulk-heading">
+  <form id="bulk-form" class="space-y-4 p-6" method="dialog" novalidate>
+    <h2 id="bulk-heading" class="text-lg font-bold">Pegar varios enlaces</h2>
+    <div>
+      <label for="bulk-module" class={label}>Módulo de destino</label>
+      <select id="bulk-module" class={input}></select>
+    </div>
+    <div>
+      <label for="bulk-links" class={label}>Un enlace de YouTube por línea</label>
+      <textarea id="bulk-links" rows="8" spellcheck="false" placeholder={"https://youtu.be/…\nhttps://www.youtube.com/watch?v=…"} class={`${input} font-mono text-sm`}></textarea>
+      <p class={hint}>Cada línea crea una lección al final del módulo. El título se toma de YouTube; si no está disponible será «Lección N».</p>
+    </div>
+    <p id="bulk-status" role="status" class="hidden text-sm text-gray-300"></p>
+    <div class="flex flex-wrap justify-end gap-3 pt-2">
+      <button type="button" id="bulk-cancel" class={btnSecondary}>Cerrar</button>
+      <button type="submit" id="bulk-submit" class={btnPrimary}>Crear lecciones</button>
+    </div>
+  </form>
+</dialog>

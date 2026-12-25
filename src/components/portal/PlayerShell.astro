@@ -1,0 +1,55 @@
+---
+// Static skeleton of the course player. The client script (scripts/portal/player.ts) fills it with
+// textContent/createElement from the JSON embedded by the page; no user data is rendered here.
+const ghost = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/15 px-4 text-sm font-semibold text-gray-200 hover:border-orange-400/60 disabled:cursor-not-allowed disabled:opacity-40";
+---
+
+<div id="player" class="mt-6 flex flex-col gap-6 lg:flex-row lg:items-start">
+  <article id="pl-lesson" aria-labelledby="pl-title" class="min-w-0 flex-1">
+    <div id="pl-video" class="aspect-video w-full overflow-hidden rounded-2xl border border-white/10 bg-black">
+      <div class="flex h-full items-center justify-center text-sm text-gray-400" id="pl-loading">Cargando lección…</div>
+    </div>
+
+    <div class="mt-5 flex flex-wrap items-start justify-between gap-3">
+      <div class="min-w-0">
+        <p id="pl-meta" class="text-sm font-semibold text-orange-300"></p>
+        <h2 id="pl-title" tabindex="-1" class="mt-1 break-words text-2xl font-black tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-orange-400 sm:text-3xl"></h2>
+      </div>
+      <button type="button" id="pl-toggle-outline" aria-controls="pl-outline-wrap" aria-expanded="true" class:list={[ghost, "shrink-0"]}>
+        <span aria-hidden="true">☰</span><span>Contenido</span>
+      </button>
+    </div>
+
+    <p id="pl-body" class="mt-4 whitespace-pre-line break-words leading-relaxed text-slate-300"></p>
+
+    <section id="pl-resources" hidden aria-labelledby="pl-resources-title" class="mt-6 rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+      <h3 id="pl-resources-title" class="text-sm font-bold uppercase tracking-wider text-gray-300">Recursos de la lección</h3>
+      <ul id="pl-resources-list" class="mt-2 space-y-1 text-sm"></ul>
+    </section>
+
+    <div class="mt-6 flex flex-wrap items-center gap-3">
+      <button type="button" id="pl-prev" class={ghost} aria-label="Lección anterior"><span aria-hidden="true">←</span> Anterior</button>
+      <button type="button" id="pl-complete" class="inline-flex min-h-11 items-center justify-center rounded-xl bg-orange-500 px-5 text-sm font-semibold text-white hover:bg-orange-400 disabled:opacity-60"></button>
+      <button type="button" id="pl-next" class={ghost} aria-label="Lección siguiente">Siguiente <span aria-hidden="true">→</span></button>
+    </div>
+
+    <div id="pl-next-prompt" hidden class="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-green-400/30 bg-green-400/10 p-4 text-sm text-green-200">
+      <span>¡Lección completada!</span>
+      <button type="button" id="pl-next-prompt-btn" class="inline-flex min-h-11 items-center rounded-xl bg-orange-500 px-4 font-semibold text-white hover:bg-orange-400">Ir a la siguiente lección</button>
+    </div>
+
+    <div id="pl-empty" hidden class="rounded-2xl border border-dashed border-white/15 p-8 text-center text-slate-300">
+      Aún no hay lecciones publicadas en este curso.
+    </div>
+  </article>
+
+  <aside id="pl-outline-wrap" aria-labelledby="pl-outline-title" class="w-full shrink-0 rounded-2xl border border-white/10 bg-white/[0.04] lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:w-[22rem] lg:overflow-y-auto">
+    <div class="border-b border-white/10 p-4">
+      <h2 id="pl-outline-title" class="text-base font-bold">Contenido del curso</h2>
+      <p data-progress-text class="mt-1 text-xs text-slate-300"></p>
+    </div>
+    <div id="pl-outline" class="p-2"></div>
+  </aside>
+</div>
+
+<p id="pl-status" class="sr-only" role="status" aria-live="polite"></p>

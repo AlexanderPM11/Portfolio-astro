@@ -49,57 +49,6 @@ export class ApiError extends Error {
 // ---- shapes the pages use (snake_case, as the old SQLite repo returned them) ----------------------
 
 export type User = { name: string; email: string; role: 'student' | 'admin'; avatar: boolean };
-export type Course = { slug: string; title: string; summary: string; level: string; published: boolean };
-export type Lesson = { id: number; position: number; title: string; body: string; video_url: string | null };
-export type FileRow = {
-  id: string;
-  lesson_id: number | null;
-  kind: 'cover' | 'resource';
-  original_name: string;
-  mime: string;
-  size: number;
-};
-export type Enrollment = { user_id: number; course_slug: string; status: 'pending' | 'active'; name: string; email: string };
-export type PortalCourse = Course & { access: 'pending' | 'active' | null; cover: { id: string } | null };
-
-type RawLesson = { id: number; position: number; title: string; body: string; videoUrl: string | null };
-type RawFile = { id: string; kind: 'cover' | 'resource'; lessonId: number | null; originalName: string; mime: string; size: number };
-type RawEnrollment = { userId: number; courseSlug: string; status: 'pending' | 'active'; name: string; email: string };
-
-export const toLesson = (l: RawLesson): Lesson => ({
-  id: l.id,
-  position: l.position,
-  title: l.title,
-  body: l.body ?? '',
-  video_url: l.videoUrl ?? null,
-});
-export const toFile = (f: RawFile): FileRow => ({
-  id: f.id,
-  lesson_id: f.lessonId ?? null,
-  kind: f.kind,
-  original_name: f.originalName,
-  mime: f.mime,
-  size: f.size,
-});
-export const toEnrollment = (e: RawEnrollment): Enrollment => ({
-  user_id: e.userId,
-  course_slug: e.courseSlug,
-  status: e.status,
-  name: e.name,
-  email: e.email,
-});
-
-const getJson = async <T>(request: Request, path: string): Promise<{ status: number; data: T | null }> => {
-  const res = await apiFetch(request, path);
-  const data = res.ok ? ((await res.json().catch(() => null)) as T | null) : null;
-  return { status: res.status, data };
-};
-
-const need = <T>(result: { status: number; data: T | null }, path: string): T => {
-  if (result.data === null) throw new ApiError(`La API respondió ${result.status} en ${path}`, result.status);
-  return result.data;
-};
-
 // ---- helpers used by the pages --------------------------------------------------------------------
 
 // Who is signed in (null for anonymous visitors or when the API cannot be reached).
@@ -114,52 +63,6 @@ export const currentUser = async (request: Request): Promise<User | null> => {
     console.error('API: no se pudo consultar la sesión:', (error as Error).message);
     return null;
   }
-};
-
-export const listAdminCourses = async (request: Request): Promise<Course[]> =>
-  need(await getJson<Course[]>(request, '/api/admin/courses'), '/api/admin/courses');
-
-export const listAdminEnrollments = async (request: Request): Promise<Enrollment[]> =>
-  need(await getJson<RawEnrollment[]>(request, '/api/admin/enrollments'), '/api/admin/enrollments').map(toEnrollment);
-
-export const getAdminCourse = async (
-  request: Request,
-  slug: string,
-): Promise<{ course: Course; lessons: Lesson[]; files: FileRow[]; enrollments: Enrollment[] } | null> => {
-  const path = `/api/admin/courses/${encodeURIComponent(slug)}`;
-  const result = await getJson<{ course: Course; lessons: RawLesson[]; files: RawFile[]; enrollments: RawEnrollment[] }>(request, path);
-  if (result.status === 404) return null;
-  const data = need(result, path);
-  return {
-    course: data.course,
-    lessons: data.lessons.map(toLesson),
-    files: data.files.map(toFile),
-    enrollments: data.enrollments.map(toEnrollment),
-  };
-};
-
-export const listPortalCourses = async (request: Request): Promise<PortalCourse[]> => {
-  type Raw = Course & { access: 'pending' | 'active' | null; coverId: string | null };
-  return need(await getJson<Raw[]>(request, '/api/portal/courses'), '/api/portal/courses').map(({ coverId, ...course }) => ({
-    ...course,
-    cover: coverId ? { id: coverId } : null,
-  }));
-};
-
-export const getPortalCourse = async (
-  request: Request,
-  slug: string,
-): Promise<{ course: Course; lessons: Lesson[]; files: FileRow[]; cover: FileRow | null } | null> => {
-  const path = `/api/portal/courses/${encodeURIComponent(slug)}`;
-  const result = await getJson<{ course: Course; lessons: RawLesson[]; files: RawFile[]; cover: RawFile | null }>(request, path);
-  if (result.status === 404 || result.status === 401 || result.status === 403) return null;
-  const data = need(result, path);
-  return {
-    course: data.course,
-    lessons: data.lessons.map(toLesson),
-    files: data.files.map(toFile),
-    cover: data.cover ? toFile(data.cover) : null,
-  };
 };
 
 export const isValidResetToken = async (request: Request, token: string): Promise<boolean> => {
