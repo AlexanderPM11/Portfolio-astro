@@ -48,6 +48,7 @@ public class FakeMailSender : IMailSender
 public class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
 {
     public const string AdminEmail = "admin@example.com";
+    public const string OwnIp = "203.0.113.7";
     public const string AdminPassword = "admin-password-123";
 
     private readonly PostgreSqlContainer _db = new PostgreSqlBuilder().WithImage("postgres:17-alpine").Build();
@@ -74,6 +75,7 @@ public class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
             ["PortalAdmin:Password"] = AdminPassword,
             ["Storage:Path"] = _uploads,
             ["Site:Url"] = "https://example.test",
+            ["Visit:IgnoredIps"] = "1.2.3.4, " + OwnIp,
             ["Chat:N8nWebhookUrl"] = "http://n8n.test/webhook",
         }));
         builder.ConfigureServices(services =>

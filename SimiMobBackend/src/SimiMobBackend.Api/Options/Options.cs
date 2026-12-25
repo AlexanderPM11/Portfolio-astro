@@ -48,3 +48,13 @@ public class StorageOptions
     /// <summary>Folder (a Docker volume in production) for avatars, covers and course material.</summary>
     public string Path { get; set; } = "data/uploads";
 }
+
+/// <summary>Visit notices (section "Visit").</summary>
+public class VisitOptions
+{
+    /// <summary>Comma separated IPs that never trigger a notice (the owner's own connections).</summary>
+    public string IgnoredIps { get; set; } = "";
+
+    public bool IsIgnored(string? ip) =>
+        !string.IsNullOrWhiteSpace(ip) && IgnoredIps.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Contains(ip.Trim());
+}

@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
+using SimiMobBackend.Api.Options;
 using SimiMobBackend.Api.Data;
 using SimiMobBackend.Api.Dtos;
 using SimiMobBackend.Api.Services;
@@ -44,7 +46,7 @@ public class InquiriesController(IMailSender mail, RateLimitService limits, ILog
 /// <summary>Visit notice for the owner. Same SMTP account as the inquiries.</summary>
 [Route("api/visit")]
 [AllowAnonymous]
-public class VisitController(IMailSender mail, RateLimitService limits, ILogger<VisitController> logger) : ApiControllerBase
+public class VisitController(IMailSender mail, RateLimitService limits, IOptions<VisitOptions> options, ILogger<VisitController> logger) : ApiControllerBase
 {
     [HttpPost]
     public async Task<IActionResult> Notify([FromBody] VisitRequest? body, CancellationToken ct)
@@ -54,6 +56,9 @@ public class VisitController(IMailSender mail, RateLimitService limits, ILogger<
 
         var visit = Validators.Visit(body);
         if (visit is null) return Error(400, "Datos no válidos.");
+
+        // The owner's own visits are acknowledged but never mailed.
+        if (options.Value.IsIgnored(visit.Ip)) return Ok(new OkResponse());
         if (!mail.IsConfigured) return Error(503, "El envío no está disponible.");
 
         try

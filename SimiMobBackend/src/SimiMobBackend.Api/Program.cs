@@ -17,6 +17,7 @@ var services = builder.Services;
 services.Configure<SmtpOptions>(config.GetSection("Smtp"));
 services.Configure<PortalAdminOptions>(config.GetSection("PortalAdmin"));
 services.Configure<SiteOptions>(config.GetSection("Site"));
+services.Configure<VisitOptions>(config.GetSection("Visit"));
 services.Configure<ChatOptions>(config.GetSection("Chat"));
 services.Configure<StorageOptions>(config.GetSection("Storage"));
 

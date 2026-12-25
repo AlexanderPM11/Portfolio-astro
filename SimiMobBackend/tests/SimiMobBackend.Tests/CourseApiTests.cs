@@ -244,6 +244,29 @@ public class PublicApiTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Visit_mail_has_an_html_version_with_encoded_visitor_data()
+    {
+        api.Mail.Sent.Clear();
+        var visit = new { ip = "9.9.9.9", city = "Monte Plata", region = "MP", country = "DO", time = "t", userAgent = "<script>alert(1)</script>", language = "es", page = "/" };
+        Assert.Equal(HttpStatusCode.OK, (await api.Browser().PostAsJsonAsync("/api/visit", visit)).StatusCode);
+        var mail = Assert.Single(api.Mail.Sent);
+        Assert.Contains("Nueva visita detectada", mail.Html);
+        Assert.Contains("Monte Plata", mail.Html);
+        Assert.DoesNotContain("<script>", mail.Html);
+        Assert.Contains("&lt;script&gt;", mail.Html);
+        Assert.Contains("IP: 9.9.9.9", mail.Body); // plain-text fallback
+    }
+
+    [Fact]
+    public async Task Visit_from_an_ignored_ip_is_acknowledged_but_not_mailed()
+    {
+        api.Mail.Sent.Clear();
+        var visit = new { ip = ApiFixture.OwnIp, city = "c", region = "r", country = "DO", time = "t", userAgent = "UA", language = "es", page = "/" };
+        Assert.Equal(HttpStatusCode.OK, (await api.Browser().PostAsJsonAsync("/api/visit", visit)).StatusCode);
+        Assert.Empty(api.Mail.Sent);
+    }
+
+    [Fact]
     public async Task Chat_relays_to_n8n_and_validates_input()
     {
         var client = api.Browser();
