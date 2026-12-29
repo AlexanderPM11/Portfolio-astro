@@ -77,11 +77,27 @@
     color: var(--color-white, #fff);
     font-size: 14px;
     font-weight: 500;
-    padding: 0.5rem 1rem;
+    padding: 0.5rem 0.75rem;
     border-radius: 0.5rem;
     transition: color 0.3s, background-color 0.3s;
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.5rem;
     text-decoration: none;
+}
+
+/* Enlaces principales del menú móvil: fila completa y cómoda de tocar */
+.mobile-nav-item {
+    display: flex;
+    width: 100%;
+    min-height: 2.75rem;
+    font-size: 16px;
+    padding-inline: 0.75rem;
+}
+
+.menu-scroll {
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
 }
 
 .mobile-link:hover {

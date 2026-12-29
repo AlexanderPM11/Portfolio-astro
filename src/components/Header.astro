@@ -152,80 +152,98 @@ const socials = [
   <!-- Menú móvil -->
   <div
     id="mobile-menu"
-    class="h-screen fixed inset-0 bg-gray-900/95 backdrop-blur-sm z-40 flex-col items-center justify-center hidden xl:hidden p-6 overflow-y-auto"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Menú"
+    class="fixed inset-0 z-40 hidden h-dvh flex-col overflow-hidden bg-gray-900/95 backdrop-blur-md xl:hidden"
   >
-    <a
-      href="/"
-      class="flex items-center"
-      onclick="window.scrollTo({top: 0, behavior: 'smooth'})"
-    >
-      <img src={Logo.src} alt="Logo" class="site-logo h-10" />
-    </a>
-    <!-- Tema (el botón de la barra queda tapado por el menú) -->
-    <ThemeToggle class="absolute top-6 right-20 xl:hidden" />
-    <!-- Botón cerrar -->
-    <button
-      id="menu-close"
-      type="button"
-      aria-label="Cerrar menú"
-      class="cursor-pointer absolute top-6 right-6 text-white hover:text-orange-500 transition-colors xl:hidden p-3 bg-white/10 hover:bg-white/20 backdrop-blur-sm rounded-xl border border-white/20 duration-300 group hover:scale-105 hover:shadow-lg hover:shadow-orange-500/20"
-    >
-      <X class="w-5 h-5" stroke="currentColor" />
-    </button>
+    <!-- Cabecera fija del menú: logo, tema y cerrar siempre visibles -->
+    <div class="flex shrink-0 items-center justify-between px-6 pb-4 pt-[calc(1.25rem+env(safe-area-inset-top))]">
+      <a
+        href="/"
+        class="flex items-center"
+        onclick="window.scrollTo({top: 0, behavior: 'smooth'})"
+      >
+        <img src={Logo.src} alt="Logo" class="site-logo h-10" />
+      </a>
+      <div class="flex items-center gap-3">
+        <!-- Tema (el botón de la barra queda tapado por el menú) -->
+        <ThemeToggle />
+        <!-- Botón cerrar -->
+        <button
+          id="menu-close"
+          type="button"
+          aria-label="Cerrar menú"
+          class="hidden cursor-pointer rounded-xl border border-white/20 bg-white/10 p-3 text-white backdrop-blur-sm transition-all duration-300 hover:bg-white/20 hover:text-orange-500 hover:shadow-lg hover:shadow-orange-500/20 xl:hidden"
+        >
+          <X class="w-5 h-5" stroke="currentColor" />
+        </button>
+      </div>
+    </div>
 
-    <!-- Navegación -->
-    <nav aria-label="Principal móvil" class="flex flex-col items-start gap-2 mt-12 text-lg font-medium">
-      {
-        main.map((item) => (
-          <a
-            href={item.href}
-            class:list={["mobile-link", { active: item.current }]}
-            data-target={item.target}
-            aria-current={item.current ? "page" : undefined}
-          >
-            {item.label}
-            {item.beta && (
-              <span class="ml-1.5 inline-block rounded-full border border-orange-400/50 bg-orange-400/10 px-1.5 py-px align-middle text-[9px] font-bold uppercase leading-none tracking-wider text-orange-300">
-                Beta<span class="sr-only"> (en desarrollo)</span>
-              </span>
-            )}
-          </a>
-        ))
-      }
-
-      <!-- Navegación secundaria: secciones de la portada del perfil -->
-      <div class="mt-3 flex flex-wrap gap-x-1 border-t border-white/10 pt-3">
+    <!-- Contenido desplazable -->
+    <div class="menu-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-[calc(1.75rem+env(safe-area-inset-bottom))] pt-2">
+      <!-- Navegación -->
+      <nav aria-label="Principal móvil" class="flex flex-col items-stretch gap-1 text-base font-medium">
         {
-          secondary.map((item) => (
-            <a href={item.href} class="mobile-link" data-target={item.target}>
+          main.map((item) => (
+            <a
+              href={item.href}
+              class:list={["mobile-link mobile-nav-item", { active: item.current }]}
+              data-target={item.target}
+              aria-current={item.current ? "page" : undefined}
+            >
               {item.label}
+              {item.beta && (
+                <span class="ml-1.5 inline-block rounded-full border border-orange-400/50 bg-orange-400/10 px-1.5 py-px align-middle text-[9px] font-bold uppercase leading-none tracking-wider text-orange-300">
+                  Beta<span class="sr-only"> (en desarrollo)</span>
+                </span>
+              )}
             </a>
           ))
         }
-        <a href="/chat" class="mobile-link inline-flex items-center gap-2">
-          <MessageCircle class="w-4 h-4" stroke="currentColor" />
-          Asistente IA
-        </a>
-      </div>
 
-      <!-- Botones de redes -->
-      <div class="mt-4 ml-3 flex flex-col items-start gap-3">
-        {
-          socials.map((social) => (
-            <Button
-              variant="secondary"
-              href={social.href}
-              target="_blank"
-              icon={social.icon}
-              class={`!hover:bg-white/75 ${social.hover}`}
-              iconPosition="left"
-            >
-              {social.name}
-            </Button>
-          ))
-        }
-      </div>
-    </nav>
+        <!-- Navegación secundaria: secciones de la portada del perfil -->
+        <div class="mt-2 flex flex-wrap gap-1 border-t border-white/10 pt-3">
+          {
+            secondary.map((item) => (
+              <a href={item.href} class="mobile-link" data-target={item.target}>
+                {item.label}
+              </a>
+            ))
+          }
+          <a href="/chat" class="mobile-link gap-2">
+            <MessageCircle class="w-4 h-4 shrink-0" stroke="currentColor" />
+            Asistente IA
+          </a>
+        </div>
+
+        <!-- Redes: cuadrícula de dos columnas con botones grandes -->
+        <div class="mt-3 border-t border-white/10 pt-4">
+          <p class="mb-2 px-1 text-[11px] font-bold uppercase tracking-[0.2em] text-slate-400">
+            Redes
+          </p>
+          <div class="grid grid-cols-2 gap-2">
+            {
+              socials.map((social) => {
+                const Icon = social.icon;
+                return (
+                  <a
+                    href={social.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class={`flex min-h-12 w-full items-center gap-2.5 rounded-xl border border-white/15 bg-white/5 px-3 text-sm font-semibold text-white transition hover:border-orange-400/50 hover:bg-white/10 ${social.hover}`}
+                  >
+                    <Icon class="h-5 w-5 shrink-0" stroke="currentColor" />
+                    <span>{social.name}</span>
+                  </a>
+                );
+              })
+            }
+          </div>
+        </div>
+      </nav>
+    </div>
   </div>
 </header>
 
@@ -249,11 +267,16 @@ const socials = [
 
   const setMenu = (open: boolean, restoreFocus = false) => {
     menu.classList.toggle("hidden", !open);
+    menu.classList.toggle("flex", open);
     toggle.classList.toggle("hidden", open);
     close.classList.toggle("hidden", !open);
     toggle.setAttribute("aria-expanded", String(open));
-    if (open) close.focus();
-    else if (restoreFocus) toggle.focus();
+    // Lock the page behind the overlay and always start the menu at the top.
+    document.documentElement.classList.toggle("overflow-hidden", open);
+    if (open) {
+      menu.querySelector<HTMLElement>(".menu-scroll")?.scrollTo({ top: 0 });
+      close.focus({ preventScroll: true });
+    } else if (restoreFocus) toggle.focus();
   };
 
   toggle.addEventListener("click", () => setMenu(true));
@@ -263,6 +286,10 @@ const socials = [
   });
   // Back/forward restores pages from cache: never come back with the menu open.
   window.addEventListener("pageshow", () => setMenu(false));
+  // On desktop the menu is not used: close it and release the scroll lock.
+  window.matchMedia("(min-width: 1280px)").addEventListener("change", (event) => {
+    if (event.matches && !menu.classList.contains("hidden")) setMenu(false);
+  });
   // Keep Tab inside the open menu.
   menu.addEventListener("keydown", (event) => {
     if (event.key !== "Tab") return;
